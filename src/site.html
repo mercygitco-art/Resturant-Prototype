@@ -1,0 +1,604 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sorrel — Wood-fired kitchen</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Manrope:wght@400;500;600&display=swap">
+<style>
+:root{--ink:#0E0E0E;--surf:#1A1816;--paper:#F4EFE6;--acid:#C9A96E;--muted:rgb(244 239 230 / 70%);--line:rgb(201 169 110 / 26%);color-scheme:dark}
+*{box-sizing:border-box}
+html{background:var(--ink)}
+body{margin:0;background:var(--ink);color:var(--paper);font-family:"Manrope",system-ui,sans-serif;line-height:1.6;overflow-x:hidden}
+html.lenis,html.lenis body{height:auto}
+.lenis.lenis-smooth{scroll-behavior:auto!important}
+a{color:inherit}
+:focus-visible{outline:2px solid var(--acid);outline-offset:3px}
+h1,h2,h3,.display{font-family:"Bebas Neue",Impact,sans-serif;font-weight:400;text-transform:uppercase;letter-spacing:-.025em;margin:0}
+
+/* nav */
+.nav{position:fixed;z-index:50;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:center;padding:calc(env(safe-area-inset-top,0px) + 1rem) clamp(1rem,2.5vw,2.5rem) 1rem;mix-blend-mode:difference;color:#fff;pointer-events:none}
+.nav a{pointer-events:auto;text-decoration:none}
+.nav .logo{font-family:"Bebas Neue",sans-serif;font-size:1.9rem;letter-spacing:.02em;line-height:1}
+.nav .links{display:flex;gap:1.5rem;font-size:.85rem;font-weight:600}
+
+/* hero (scoped .rr-) */
+.rr-stage,.rr-closing{position:relative;width:100%;height:100svh;min-height:560px;overflow:hidden}
+.rr-underlay,.rr-finale,.rr-lead{position:absolute;inset:0}
+.rr-underlay{z-index:1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));background:radial-gradient(circle at 50% 50%,rgb(205 170 98 / 14%),transparent 34%),var(--ink)}
+.rr-underlay::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,transparent calc(50% - .5px),rgb(176 141 79 / 45%) 50%,transparent calc(50% + .5px)),linear-gradient(rgb(176 141 79 / 14%) 1px,transparent 1px);background-size:100% 100%,100% 8rem}
+.rr-panel{display:flex;align-items:center;padding:clamp(1.25rem,3vw,3rem);overflow:hidden}
+.rr-panel-right{justify-content:flex-end;text-align:right}
+.rr-panel-copy{width:min(30rem,76%);will-change:transform,opacity}
+.rr-panel-copy::before{content:"";display:block;width:clamp(2.5rem,5vw,5rem);height:2px;margin-bottom:clamp(1rem,2vw,1.75rem);background:var(--acid)}
+.rr-panel-right .rr-panel-copy::before{margin-left:auto}
+.rr-panel-copy h2{color:var(--acid);font-size:clamp(3.2rem,7vw,8rem);line-height:.8;margin-bottom:.85rem}
+.rr-panel-copy p{margin:0;font-size:clamp(.9rem,1.2vw,1.15rem);text-transform:uppercase;color:var(--muted)}
+
+/* hero media fallback */
+.ph{position:relative;width:100%;height:100%;background-color:#0d0f0b}
+.ph::after{content:"";position:absolute;inset:0;opacity:.18;mix-blend-mode:overlay;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+.ph-fire video{position:absolute;z-index:0;inset:0;width:100%;height:100%;object-fit:cover}
+.ph-fire{background-image:
+ radial-gradient(ellipse 28% 30% at 50% 66%,rgb(255 214 120 / 95%),rgb(255 120 40 / 70%) 45%,transparent 100%),
+ radial-gradient(ellipse 60% 45% at 50% 100%,#9c4a1c,transparent 70%),
+ radial-gradient(circle at 18% 22%,rgb(205 170 98 / 20%),transparent 38%),
+ repeating-radial-gradient(circle at 50% 66%,transparent 0 46px,rgb(241 238 230 / 5%) 47px 48px)}
+
+.rr-finale{z-index:2;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));background:var(--ink)}
+.rr-finale::after{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(90deg,rgb(9 10 12 / 34%),rgb(9 10 12 / 8%),rgb(9 10 12 / 42%))}
+.rr-finale-image{min-width:0;overflow:hidden;will-change:clip-path}
+.rr-finale-image img{display:block;width:100%;height:100%;object-fit:cover}
+.rr-finale-top{clip-path:inset(0% 0% 100% 0%)}
+.rr-finale-bottom{clip-path:inset(100% 0% 0% 0%)}
+.rr-final-title{position:absolute;z-index:2;top:50%;left:50%;width:min(92%,1050px);transform:translate(-50%,-50%);text-align:center;font-size:clamp(3.1rem,9.5vw,10rem);line-height:.8;text-wrap:balance}
+.rr-line-mask{display:block;overflow:hidden}
+.rr-line{display:block;will-change:transform,opacity}
+
+.rr-lead{z-index:3;overflow:hidden;transform-origin:center;clip-path:inset(0% 0% 0% 0%);background:var(--ink);will-change:clip-path,transform}
+.rr-lead h1{position:absolute;z-index:2;left:50%;bottom:clamp(2rem,5vw,5rem);width:min(94%,1400px);transform:translateX(-50%);text-align:center;font-size:clamp(3.25rem,10vw,11rem);line-height:.78;text-wrap:balance}
+.rr-vignette,.rr-shade,.rr-flash{position:absolute;inset:0;pointer-events:none}
+.rr-vignette{z-index:1;background:linear-gradient(180deg,rgb(9 10 12 / 8%) 30%,rgb(9 10 12 / 82%) 100%),radial-gradient(circle at 50% 40%,transparent 20%,rgb(9 10 12 / 28%) 100%)}
+.rr-shade{z-index:4;opacity:0;background:var(--ink);will-change:opacity}
+.rr-flash{z-index:5;opacity:0;background:#D9B873;mix-blend-mode:normal;will-change:opacity}
+.rr-cue{position:absolute;z-index:5;right:clamp(1rem,2.5vw,2.5rem);bottom:calc(env(safe-area-inset-bottom,0px) + clamp(1rem,2.5vw,2.5rem));display:flex;align-items:center;gap:.75rem;mix-blend-mode:difference;pointer-events:none;font-size:.75rem;font-weight:600;letter-spacing:.14em;text-transform:uppercase}
+.rr-cue i{width:2.75rem;height:1px;background:currentColor;transform-origin:left;animation:rr-pulse 1.8s ease-in-out infinite}
+@keyframes rr-pulse{0%,100%{transform:scaleX(.25);opacity:.45}50%{transform:scaleX(1);opacity:1}}
+
+.rr-closing{display:grid;place-items:center;padding:clamp(1.5rem,5vw,5rem)}
+.rr-closing p{margin:0;width:min(950px,92%);text-align:center;font-family:"Bebas Neue",sans-serif;font-size:clamp(2.75rem,7vw,7.5rem);line-height:.92;letter-spacing:-.02em;text-transform:uppercase;text-wrap:balance}
+
+.bar{position:fixed;z-index:60;top:0;left:0;right:0;height:3px;background:var(--acid);transform:scaleX(0);transform-origin:left}
+.mq{overflow:hidden;white-space:nowrap;padding:1rem 0;border-top:1px solid var(--line)}
+.mq-in{display:inline-flex;animation:mq 30s linear infinite}
+.mq span{padding-right:3rem;font-family:"Bebas Neue",sans-serif;font-size:clamp(2.5rem,6vw,5rem);line-height:1;text-transform:uppercase;color:transparent;-webkit-text-stroke:1px var(--paper)}
+.mq span:nth-child(even){color:var(--acid);-webkit-text-stroke:0}
+@keyframes mq{to{transform:translateX(-50%)}}
+.gal{--s:min(72vw,40svh);position:relative;height:100svh;min-height:560px;overflow:hidden;border-top:1px solid var(--line);display:flex;flex-direction:column;justify-content:center;gap:1.5rem;padding-top:4.5rem}
+.gal-head{padding:0 clamp(1rem,4vw,4rem);display:flex;justify-content:space-between;align-items:flex-end;gap:1rem}
+.gal-head h2{font-size:clamp(3rem,8vw,7.5rem);line-height:.85}
+.gal-head p{margin:0;color:var(--muted);font-size:.9rem}
+.gal-track{display:flex;gap:clamp(1rem,3vw,3rem);padding:0 clamp(1rem,4vw,4rem);width:max-content;will-change:transform}
+.gal-card{width:var(--s);flex:none}
+.gal-art{aspect-ratio:1;overflow:hidden;background:radial-gradient(circle at 50% 40%,var(--g),#0b0c0a 78%)}
+.gal-art img{display:block;width:100%;height:100%;object-fit:cover;will-change:transform}
+.gal-card h3{font-size:2rem;line-height:1;margin-top:.8rem}
+.gal-card p{margin:.2rem 0 0;color:var(--muted);font-size:.9rem}
+.gal-card .price{color:var(--acid);font-family:"Bebas Neue",sans-serif;font-size:1.5rem}
+.tabs{display:flex;gap:.5rem;flex-wrap:wrap;margin:-1rem 0 2.5rem}
+.tabs button{background:transparent;color:var(--paper);border:1px solid var(--line);padding:.6rem 1.2rem}
+.tabs button[aria-pressed=true]{background:var(--acid);color:var(--ink);border-color:var(--acid)}
+.col{transition:opacity .4s,transform .4s}
+.col.dim{opacity:.18;transform:scale(.98)}
+@media (prefers-reduced-motion:reduce){.mq-in{animation:none}.gal{height:auto;padding:5rem 0}.gal-track{width:auto;overflow-x:auto}}
+.pre{position:fixed;z-index:300;inset:0;background:var(--ink) url("/images/chef-flame.png") center/cover no-repeat;color:var(--paper);overflow:hidden}
+.pre::before{position:absolute;inset:0;z-index:2;background:linear-gradient(90deg,rgb(14 14 14 / 46%),rgb(14 14 14 / 12%) 50%,rgb(14 14 14 / 46%)),linear-gradient(0deg,rgb(14 14 14 / 74%),transparent 45%,rgb(14 14 14 / 32%));content:""}
+.loader-underlay{position:absolute;inset:0;z-index:0;width:100%;height:100%;object-fit:cover;object-position:center;will-change:opacity}
+.loader-doors{position:absolute;inset:0;z-index:1;perspective:1400px}
+.loader-panel{position:absolute;top:0;bottom:0;width:50%;overflow:hidden;will-change:transform;backface-visibility:hidden}
+.loader-panel-left{left:0;transform-origin:right center}
+.loader-panel-right{right:0;transform-origin:left center}
+.loader-panel img{position:absolute;top:0;width:100vw;height:100%;max-width:none;object-fit:cover;object-position:center}
+.loader-panel-left img{left:0}
+.loader-panel-right img{left:-50vw}
+.loader-content{position:absolute;inset:0;z-index:2;display:grid;grid-template-rows:auto 1fr auto;padding:clamp(1.25rem,4vw,3.5rem)}
+.pre b{font-family:"Bebas Neue",sans-serif;font-weight:400;font-size:clamp(3rem,10vw,9rem);line-height:.8;text-transform:uppercase}
+.loader-header,.loader-wordmark,.loader-footer{display:flex;align-items:center}
+.loader-header{justify-content:space-between;gap:1rem}
+.loader-wordmark{gap:.8rem}
+.pre .loader-wordmark b{font-family:"Cormorant Garamond",Georgia,serif;font-size:clamp(2rem,5vw,3.5rem);font-weight:500;line-height:1;font-style:italic;letter-spacing:-.04em}
+.loader-edition,.loader-kicker,.loader-status,.loader-counter{font-size:.65rem;font-weight:600;letter-spacing:.18em;text-transform:uppercase}
+.loader-edition{color:var(--muted)}
+.loader-center{align-self:end;justify-self:center;display:grid;justify-items:center;gap:clamp(.65rem,1.8vh,1.35rem);margin-bottom:clamp(4rem,11vh,8rem);text-align:center}
+.loader-kicker{color:var(--acid)}
+.loader-title{font-family:"Cormorant Garamond",Georgia,serif;font-size:clamp(3.4rem,8vw,7.5rem);font-weight:500;line-height:.86;letter-spacing:-.055em;text-shadow:0 2px 28px rgb(0 0 0 / 45%)}
+.loader-title em{color:var(--acid);font-weight:500}
+.loader-caption{margin:0;color:var(--muted);font-family:"Cormorant Garamond",Georgia,serif;font-size:clamp(1.25rem,2.5vw,2rem);font-style:italic}
+.loader-footer{justify-content:space-between;gap:1.25rem;color:var(--muted)}
+.loader-status,.loader-counter{white-space:nowrap}
+.pre .loader-counter{color:var(--paper);font-variant-numeric:tabular-nums}
+.loader-progress{height:1px;flex:1;max-width:20rem;overflow:hidden;background:rgb(244 239 230 / 26%)}
+.loader-progress i{display:block;width:100%;height:100%;background:var(--acid);transform:scaleX(0);transform-origin:left;animation:loader-progress 2.4s cubic-bezier(.65,0,.35,1) forwards}
+@keyframes loader-progress{to{transform:scaleX(1)}}
+@media (max-width:600px){.loader-header{align-items:flex-start}.loader-edition{max-width:7rem;text-align:right;line-height:1.5}.loader-title{font-size:clamp(3rem,12vw,5.5rem)}.loader-footer{gap:.75rem}.loader-status{max-width:6rem;line-height:1.5}.loader-progress{max-width:none}}
+@media (prefers-reduced-motion:reduce){.loader-progress i{animation-duration:.01ms}}
+.cur{position:fixed;z-index:200;left:0;top:0;width:14px;height:14px;margin:-7px;border:1px solid var(--acid);border-radius:50%;pointer-events:none;display:none;place-items:center;opacity:0;transition:width .25s,height .25s,margin .25s,background .25s,opacity .3s}
+.cur span{font-size:.72rem;font-weight:600;color:var(--ink);opacity:0;transition:opacity .2s}
+.cur.link{width:38px;height:38px;margin:-19px;background:rgb(205 170 98 / 22%)}
+.cur.big{width:88px;height:88px;margin:-44px;background:var(--acid)}
+.cur.big span{opacity:1}
+@media (pointer:fine){.cur{display:grid}}
+.mk{display:block;overflow:hidden}.mk>span{display:block}
+.gal-card{cursor:pointer}
+.gal-card:focus-visible{outline-offset:6px}
+fieldset.slots{border:0;padding:0;margin:0;min-width:0}
+legend{padding:0;font-size:.85rem;font-weight:600;margin-bottom:.7rem}
+.chip{background:transparent;color:var(--paper);border:1px solid var(--line);padding:.6rem 1rem;margin:0 .5rem .5rem 0}
+.chip[aria-pressed=true]{background:var(--acid);color:var(--ink);border-color:var(--acid)}
+.chip:disabled{opacity:.3;text-decoration:line-through;cursor:not-allowed}
+.chip:disabled:hover{transform:none}
+.ghost{background:transparent;color:var(--paper);border:1px solid var(--line)}
+dialog{background:var(--ink);color:var(--paper);border:1px solid var(--line);padding:0;width:min(860px,94vw);max-height:90svh;overflow:auto}
+dialog::backdrop{background:rgb(0 0 0 / 72%);backdrop-filter:blur(6px)}
+dialog[open]{animation:dlg .35s ease-out}
+@keyframes dlg{from{opacity:0;transform:translateY(24px) scale(.97)}}
+.dlg-in{display:grid;grid-template-columns:1fr 1fr}
+.dlg-art{aspect-ratio:1;background:radial-gradient(circle at 50% 40%,var(--g,#333),#0b0c0a 78%)}
+.dlg-art img{display:block;width:100%;height:100%;object-fit:cover}
+.dlg-txt{padding:clamp(1.25rem,3vw,2.5rem)}
+.dlg-txt h3{font-size:clamp(2.5rem,5vw,4rem);line-height:.9;color:var(--acid)}
+.dlg-txt p{color:var(--muted);margin:.8rem 0 0}
+.dlg-txt dt{color:var(--acid);font-weight:600;font-size:.85rem;margin-top:1.1rem}
+.dlg-txt dd{margin:.2rem 0 0;color:var(--muted)}
+.dlg-act{display:flex;gap:.6rem;flex-wrap:wrap;margin-top:1.6rem}
+@media (max-width:760px){.dlg-in{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){.pre{display:none}.cur{display:none!important}dialog[open]{animation:none}}
+.gl{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(17rem,.85fr);min-height:clamp(24rem,52vw,38rem);overflow:hidden;background:#171411;border:1px solid var(--line)}
+.gl-photo{position:relative;min-height:clamp(22rem,48vw,36rem);overflow:hidden;background:#0e0d0b}
+.gl-photo img{display:block;width:100%;height:100%;position:absolute;inset:0;object-fit:cover;opacity:1;transform:scale(1);transition:opacity .32s ease,transform .7s cubic-bezier(.2,.7,.2,1)}
+.gl-photo.changing img{opacity:.25;transform:scale(1.025)}
+.gl-copy{display:flex;flex-direction:column;justify-content:center;padding:clamp(1.5rem,4vw,4rem)}
+.gl-index{color:var(--acid);font-size:.75rem;letter-spacing:.2em;text-transform:uppercase}
+.gl-copy h3{margin:1.4rem 0 .7rem;font-family:"Cormorant Garamond",Georgia,serif;font-size:clamp(2.5rem,4.6vw,4.6rem);font-weight:500;line-height:.9;letter-spacing:-.03em;text-transform:none}
+.gl-copy p{max-width:32ch;margin:0;color:var(--muted)}
+.gl-price{margin-top:2rem;color:var(--acid);font-family:"Cormorant Garamond",Georgia,serif;font-size:1.5rem}
+.gl-ui{margin-top:1.25rem;display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap;align-items:center}
+#gl-b{display:flex;gap:.5rem;flex-wrap:wrap}
+#gl-b button{background:transparent;color:var(--paper);border:1px solid var(--line);padding:.65rem 1rem;font-size:.68rem;letter-spacing:.08em}
+#gl-b button[aria-pressed=true]{background:var(--acid);color:var(--ink);border-color:var(--acid)}
+#gl-i{margin:0;color:var(--muted)}
+@media(max-width:700px){.gl{grid-template-columns:1fr}.gl-photo{min-height:0;aspect-ratio:1.1}.gl-copy{padding:1.5rem}.gl-copy h3{margin-top:.75rem}.gl-price{margin-top:1rem}}
+@media(prefers-reduced-motion:reduce){.gl-photo img{transition:none}}
+.st{font-size:.8rem;font-weight:600;display:flex;align-items:center;gap:.5rem}
+.st::before{content:'';width:.55rem;height:.55rem;border-radius:50%;background:currentColor;opacity:.5}
+.st[data-on=true]::before{background:var(--acid);opacity:1}
+.dtabs{display:flex;gap:.5rem;flex-wrap:wrap;margin:-1.5rem 0 2rem;align-items:center}
+.dtabs button{background:transparent;color:var(--paper);border:1px solid var(--line);padding:.45rem .9rem;font-size:.8rem}
+.dtabs button[aria-pressed=true]{background:var(--paper);color:var(--ink)}
+.dtabs small{color:var(--muted);flex-basis:100%}
+.dish.off{display:none}
+.bd{display:inline-block;margin-left:.4rem;padding:0 .4rem;border:1px solid var(--line);font-size:.65rem;font-weight:600;font-style:normal;color:var(--acid)}
+.pr2{display:flex;gap:.7rem;align-items:center}
+.add{padding:0;width:1.8rem;height:1.8rem;border-radius:50%;background:transparent;color:var(--acid);border:1px solid var(--acid);font-size:1.1rem;line-height:1}
+.cbtn{position:fixed;z-index:250;right:1rem;bottom:calc(env(safe-area-inset-bottom,0px) + 1rem);background:var(--acid);color:var(--ink);padding:.8rem 1.2rem;font-size:.85rem}
+.cbtn b{margin-left:.4rem}
+.cd{position:fixed;z-index:270;top:0;right:0;bottom:0;width:min(400px,100vw);background:var(--ink);border-left:1px solid var(--line);padding:1.2rem;overflow:auto;display:grid;gap:.9rem;align-content:start}
+.cd[hidden]{display:none}
+.cdh{display:flex;justify-content:space-between;align-items:center}
+.cdh h3{font-size:2.4rem}
+.cr{display:flex;align-items:center;gap:.5rem;padding:.5rem 0;border-top:1px solid var(--line);font-size:.9rem}
+.cr span{flex:1}
+.cr .sm,.cdh .sm,.cal{display:inline-block;background:transparent;color:var(--paper);border:1px solid var(--line);padding:.35rem .7rem;font-size:.75rem;cursor:pointer}
+.ct{display:flex;justify-content:space-between;margin:0;font-weight:600}
+.note,#cmsg{margin:0;font-size:.8rem;color:var(--muted)}
+#cmsg{color:var(--acid)}
+.ask{display:grid;gap:1rem;max-width:760px}
+textarea{font:inherit;color:var(--paper);background:transparent;border:1px solid var(--line);padding:.8rem;width:100%;resize:vertical;border-radius:0}
+textarea:focus{border-color:var(--acid);outline:none}
+#ask-o{margin:0;min-height:1.6em;max-width:62ch;white-space:pre-wrap}
+@media (max-width:760px){.st{display:none}}
+h1,h2,h3,.display,.nav .logo,.pre b,.mq span,.rr-closing p,.gal-card .price{font-family:"Cormorant Garamond",Georgia,serif;font-weight:500;text-transform:none;letter-spacing:-.01em}
+.rr-lead h1,.rr-final-title{color:#F6F0E4;line-height:.95;text-shadow:0 2px 30px rgb(0 0 0 / 35%)}
+.rr-lead h1{font-size:clamp(2.8rem,7.5vw,8.5rem)}
+.rr-final-title{font-size:clamp(2.8rem,8vw,8.5rem)}
+.rr-line{padding-bottom:.12em}
+.rr-panel-copy h2{font-size:clamp(3rem,6.5vw,7rem);line-height:.95}
+.rr-panel-copy p{letter-spacing:.08em;font-size:clamp(.8rem,1vw,1rem)}
+.rr-closing p{font-size:clamp(2.2rem,5.5vw,5.5rem);line-height:1.08}
+.sec h2,.gal-head h2{font-size:clamp(2.6rem,6vw,5.5rem);line-height:1.02}
+.mk>span{padding-bottom:.12em}
+.mq span{color:var(--paper);-webkit-text-stroke:0;font-style:italic;font-size:clamp(2.2rem,5vw,4.2rem)}
+.mq span:nth-child(even){color:var(--acid);font-style:normal}
+.nav .logo{font-size:2rem;font-style:italic}
+.pre b{font-size:clamp(3rem,9vw,8rem);line-height:1}
+.rr-cue{color:#fff}
+button,.sm{border-radius:999px}
+button{font-family:"Manrope",sans-serif;font-size:.74rem;font-weight:600;letter-spacing:.16em;text-transform:uppercase;padding:1rem 2.3rem;border:1px solid var(--acid);transition:background .4s ease,color .4s ease,border-color .4s ease}
+button:hover{transform:none;background:transparent;color:var(--acid)}
+.chip,.tabs button,.dtabs button{letter-spacing:.08em;font-size:.7rem}
+.cbtn:hover{background:var(--ink)}
+.add{letter-spacing:0;padding:0}
+.cal{border-radius:999px;letter-spacing:.1em;text-transform:uppercase}
+.nav .res{border:1px solid currentColor;border-radius:999px;padding:.5rem 1.2rem;letter-spacing:.14em;text-transform:uppercase;font-size:.7rem}
+textarea{border-radius:16px}
+.cd{border-radius:18px}
+dialog{border-radius:22px}
+.cd,dialog,select option{background:var(--surf)}
+#menu,#reserve{background:var(--surf)}
+/* site sections */
+.wrap{width:min(1100px,92%);margin:0 auto}
+.sec{padding:clamp(4rem,10vw,9rem) 0;border-top:1px solid var(--line)}
+.sec h2{font-size:clamp(3rem,7vw,6.5rem);line-height:.85;margin-bottom:clamp(1.5rem,4vw,3rem)}
+.menu{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(1.5rem,4vw,4rem)}
+.menu h3{color:var(--acid);font-size:2.4rem;line-height:1;margin-bottom:1rem;padding-bottom:.6rem;border-bottom:2px solid var(--acid)}
+.dish{margin:0 0 1.15rem}
+.dish b{display:flex;justify-content:space-between;gap:1rem;font-weight:600}
+.dish span{display:block;color:var(--muted);font-size:.9rem}
+.about{display:grid;grid-template-columns:1fr 1fr;gap:clamp(1.5rem,5vw,5rem);align-items:start}
+.about p{margin:0 0 1rem;color:var(--muted);font-size:1.05rem;max-width:56ch}
+.facts{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+.facts li{display:flex;justify-content:space-between;gap:1rem;padding:.9rem 0;border-bottom:1px solid var(--line)}
+.facts li span:first-child{color:var(--muted)}
+form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem;max-width:760px}
+label{display:grid;gap:.4rem;font-size:.85rem;font-weight:600}
+input,select{font:inherit;color:var(--paper);background:transparent;border:0;border-bottom:1px solid rgb(244 239 230 / 40%);padding:.6rem 0;border-radius:0}
+select option{background:var(--ink)}
+input:focus,select:focus{border-color:var(--acid);outline:none}
+.full{grid-column:1/-1}
+button{justify-self:start;font:inherit;font-weight:600;cursor:pointer;background:var(--acid);color:var(--ink);border:0;padding:1rem 2rem;transition:transform .2s}
+button:hover{transform:translateY(-2px)}
+#ok{grid-column:1/-1;margin:0;color:var(--acid);font-weight:600;min-height:1.6em}
+footer{padding:2.5rem 0 calc(env(safe-area-inset-bottom,0px) + 2.5rem);border-top:1px solid var(--line);color:var(--muted);font-size:.85rem}
+footer .wrap{display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap}
+
+@media (max-width:760px){
+ .rr-stage,.rr-closing{min-height:520px}
+ .rr-underlay{grid-template-columns:1fr;grid-template-rows:repeat(2,minmax(0,1fr))}
+ .rr-underlay::after{background:linear-gradient(transparent calc(50% - .5px),rgb(176 141 79 / 45%) 50%,transparent calc(50% + .5px))}
+ .rr-panel{align-items:flex-start;padding:1.25rem}
+ .rr-panel-left{padding-top:12svh}
+ .rr-panel-right{align-items:flex-end;padding-bottom:12svh}
+ .rr-panel-copy{width:min(90%,24rem)}
+ .rr-finale{grid-template-columns:1fr;grid-template-rows:repeat(2,minmax(0,1fr))}
+ .rr-lead h1{bottom:12svh;font-size:clamp(3.6rem,18vw,7rem)}
+ .rr-final-title{font-size:clamp(3.4rem,17vw,7rem)}
+ .nav .links a:not(.res){display:none}
+ .menu,.about,form{grid-template-columns:1fr}
+}
+@media (prefers-reduced-motion:reduce){.rr-cue i{animation:none}}
+</style>
+</head>
+<body>
+<div class="bar" id="bar"></div>
+<div class="cur" id="cur" aria-hidden="true"><span>View</span></div>
+<header class="nav">
+ <a class="logo" href="#top">Sorrel</a>
+ <nav class="links" aria-label="Main"><a href="#dishes">Dishes</a><a href="#menu">Menu</a><a href="#about">Visit</a><a class="res" href="#reserve">Reserve a table</a></nav>
+</header>
+
+<main id="top">
+<section class="rr-stage" id="rr-stage" aria-label="Sorrel introduction">
+ <div class="rr-underlay" aria-hidden="true">
+  <article class="rr-panel rr-panel-left"><div class="rr-panel-copy" id="rr-left"><h2>Fire</h2><p>Oak and vine cuttings burn all day. Everything on the menu meets the flame first.</p></div></article>
+  <article class="rr-panel rr-panel-right"><div class="rr-panel-copy" id="rr-right"><h2>Garden</h2><p>Sorrel, fennel and wild garlic arrive from two farms within an hour of the kitchen.</p></div></article>
+ </div>
+ <div class="rr-finale" id="rr-finale" aria-hidden="true">
+  <div class="rr-finale-image rr-finale-top" id="rr-top"><img src="/images/dish-pea-soup.jpg" alt=""></div>
+  <div class="rr-finale-image rr-finale-bottom" id="rr-bottom"><img src="/images/dish-beetroot.jpg" alt=""></div>
+  <h2 class="rr-final-title"><span class="rr-line-mask"><span class="rr-line">Cooked slowly.</span></span><span class="rr-line-mask"><span class="rr-line">Shared loudly.</span></span></h2>
+ </div>
+ <div class="rr-lead" id="rr-lead">
+  <div class="ph ph-fire" role="img" aria-label="Embers glowing in a wood-fired oven"><video src="/videos/sorrel-opening-hero.mp4" poster="/images/chef-flame.png" autoplay muted loop playsinline preload="metadata" aria-hidden="true"></video></div>
+  <div class="rr-vignette"></div>
+  <h1>Dinner starts with fire</h1>
+  <div class="rr-shade" id="rr-shade"></div>
+  <div class="rr-flash" id="rr-flash"></div>
+ </div>
+ <div class="rr-cue" aria-hidden="true"><span>Scroll to reveal</span><i></i></div>
+</section>
+
+<section class="rr-closing"><p>Wood-fired plates, seasonal herbs and a long table waiting for you. Tuesday to Sunday, from six.</p></section>
+
+<div class="mq" aria-hidden="true"><div class="mq-in"><span>Wood-fired</span><span>Seasonal</span><span>Two farms</span><span>Forty seats</span><span>Wood-fired</span><span>Seasonal</span><span>Two farms</span><span>Forty seats</span></div></div>
+
+<section class="gal" id="dishes" aria-label="Signature dishes">
+ <div class="gal-head"><h2>Signature plates</h2><p>Keep scrolling to see them</p></div>
+ <div class="gal-track" id="gal-track">
+  <article class="gal-card"><div class="gal-art" style="--g:#33402a"><img src="/images/dish-sea-bream.jpg" alt="Grilled whole sea bream with lemon"></div><h3>Whole sea bream</h3><p>Fennel, lemon, salsa verde</p><span class="price">34</span></article>
+  <article class="gal-card"><div class="gal-art" style="--g:#4a2a1a"><img src="/images/dish-lamb.jpg" alt="Roast lamb served with potatoes and vegetables"></div><h3>Oak-grilled lamb</h3><p>Wild garlic, anchovy, new potatoes</p><span class="price">29</span></article>
+  <article class="gal-card"><div class="gal-art" style="--g:#3d3020"><img src="/images/dish-mushrooms.jpg" alt="Fresh mushrooms, the main ingredient in the hen-of-the-woods dish"></div><h3>Hen of the woods</h3><p>Charred leek, miso, sourdough crumb</p><span class="price">22</span></article>
+  <article class="gal-card"><div class="gal-art" style="--g:#4a1530"><img src="/images/dish-beetroot.jpg" alt="Beetroot salad with goat cheese and seeds"></div><h3>Ember beetroot</h3><p>Whipped goat's cheese, hazelnut</p><span class="price">11</span></article>
+  <article class="gal-card"><div class="gal-art" style="--g:#4d3512"><img src="/images/dish-honey-tart.jpg" alt="Honey tart with a scoop of ice cream"></div><h3>Burnt honey tart</h3><p>Thyme cream</p><span class="price">9</span></article>
+  <article class="gal-card"><div class="gal-art" style="--g:#26421a"><img src="/images/dish-pea-soup.jpg" alt="A bowl of green pea soup"></div><h3>Sorrel &amp; pea soup</h3><p>Crème fraîche, chive oil</p><span class="price">9</span></article>
+ </div>
+</section>
+
+<section class="sec" id="plate3d"><div class="wrap">
+ <h2>From the pass</h2>
+ <div class="gl">
+  <div class="gl-photo" id="gl-photo"><img id="gl-image" src="/images/dish-sea-bream.jpg" alt="Grilled whole sea bream with lemon"></div>
+  <div class="gl-copy"><span class="gl-index" id="gl-index">01 / 06</span><h3 id="gl-title">Whole sea bream</h3><p id="gl-i">Fennel, lemon, salsa verde</p><span class="gl-price" id="gl-price">$34</span></div>
+ </div>
+ <div class="gl-ui"><div id="gl-b" role="group" aria-label="Choose a featured dish"></div></div>
+</div></section>
+
+<section class="sec" id="menu"><div class="wrap">
+ <h2>Tonight's menu</h2>
+ <div class="tabs" role="group" aria-label="Filter menu"><button type="button" data-f="all" aria-pressed="true">All</button><button type="button" data-f="start" aria-pressed="false">To start</button><button type="button" data-f="fire" aria-pressed="false">From the fire</button><button type="button" data-f="end" aria-pressed="false">To finish</button></div>
+ <div class="menu">
+  <div class="col" data-c="start"><h3>To start</h3>
+   <p class="dish"><b>Charred sourdough <em style="font-style:normal">6</em></b><span>Cultured butter, smoked sea salt</span></p>
+   <p class="dish"><b>Sorrel &amp; pea soup <em style="font-style:normal">9</em></b><span>Crème fraîche, chive oil</span></p>
+   <p class="dish"><b>Ember beetroot <em style="font-style:normal">11</em></b><span>Whipped goat's cheese, hazelnut</span></p>
+  </div>
+  <div class="col" data-c="fire"><h3>From the fire</h3>
+   <p class="dish"><b>Whole sea bream <em style="font-style:normal">34</em></b><span>Fennel, lemon, salsa verde</span></p>
+   <p class="dish"><b>Oak-grilled lamb shoulder <em style="font-style:normal">29</em></b><span>Wild garlic, anchovy, new potatoes</span></p>
+   <p class="dish"><b>Hen of the woods <em style="font-style:normal">22</em></b><span>Charred leek, miso, sourdough crumb</span></p>
+  </div>
+  <div class="col" data-c="end"><h3>To finish</h3>
+   <p class="dish"><b>Burnt honey tart <em style="font-style:normal">9</em></b><span>Thyme cream</span></p>
+   <p class="dish"><b>Smoked chocolate pot <em style="font-style:normal">8</em></b><span>Olive oil, sea salt</span></p>
+   <p class="dish"><b>Rhubarb &amp; sorrel sorbet <em style="font-style:normal">7</em></b><span>Served with shortbread</span></p>
+  </div>
+ </div>
+</div></section>
+
+<section class="sec" id="about"><div class="wrap about">
+ <div><h2>Come hungry</h2>
+  <p>Sorrel is a forty-seat dining room built around one open hearth. The menu changes with the farm deliveries, so no two weeks taste the same.</p>
+  <p>Tell us about allergies when you book and the kitchen will plan around them.</p></div>
+ <ul class="facts">
+  <li><span>Tuesday – Thursday</span><span>6pm – 10pm</span></li>
+  <li><span>Friday – Saturday</span><span>6pm – 11pm</span></li>
+  <li><span>Sunday supper</span><span>1pm – 8pm</span></li>
+  <li><span>Monday</span><span>Closed</span></li>
+  <li><span>Address</span><span>14 Orchard Lane</span></li>
+ </ul>
+</div></section>
+
+<section class="sec" id="ask" hidden><div class="wrap"><h2>Ask the kitchen</h2><div class="ask"><label>What are you in the mood for? Mention diets, allergies or the occasion.<textarea id="ask-q" rows="3" placeholder="Vegan, something light, celebrating a birthday..."></textarea></label><div><button type="button" id="ask-go">Get a recommendation</button></div><p id="ask-o" role="status" aria-live="polite"></p></div></div></section>
+
+<section class="sec" id="reserve"><div class="wrap">
+ <h2>Reserve a table</h2>
+ <form id="res">
+  <label>Name<input name="name" required autocomplete="name"></label>
+  <label>Email<input name="email" type="email" required autocomplete="email"></label>
+  <label>Date<input name="date" type="date" required></label>
+  <label>Guests<select name="guests"><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option></select></label>
+  <fieldset class="full slots"><legend>Time (availability updates with date and party size)</legend><div id="slots"></div><input type="hidden" name="time" value="7:00 pm"></fieldset>
+  <button type="submit">Request a table</button>
+  <p id="ok" role="status"></p>
+ </form>
+</div></section>
+</main>
+
+<dialog id="dlg" aria-labelledby="dlg-t"><div class="dlg-in"><div class="dlg-art"><img src="/images/dish-sea-bream.jpg" alt=""></div><div class="dlg-txt"><h3 id="dlg-t"></h3><p id="dlg-d"></p><dl><dt>Made with</dt><dd id="dlg-i"></dd><dt>Pairs with</dt><dd id="dlg-p"></dd></dl><div class="dlg-act"><button type="button" id="dlg-b">Book a table</button><button type="button" id="dlg-x" class="ghost">Close</button></div></div></div></dialog>
+<footer><div class="wrap"><span>Sorrel · 14 Orchard Lane · hello@sorrel.example</span><span>Demo page — details are placeholders</span></div></footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/lenis@1.1.14/dist/lenis.min.js"></script>
+<script>
+(function(){
+ if("scrollRestoration" in history)history.scrollRestoration="manual";
+ window.scrollTo(0,0);
+ var $=function(id){return document.getElementById(id)};
+ var stage=$("rr-stage"),lead=$("rr-lead"),shade=$("rr-shade"),flash=$("rr-flash"),
+  left=$("rr-left"),right=$("rr-right"),top=$("rr-top"),bottom=$("rr-bottom"),finale=$("rr-finale"),
+  lines=gsap.utils.toArray(".rr-line"),lenis=null;
+ gsap.registerPlugin(ScrollTrigger);
+
+ gsap.set(lines,{yPercent:115,opacity:0});
+ gsap.set(finale,{autoAlpha:0});
+ gsap.set(left,{xPercent:-18,opacity:0});
+ gsap.set(right,{xPercent:18,opacity:0});
+
+ if(matchMedia("(prefers-reduced-motion: reduce)").matches){
+  gsap.set(lead,{display:"none"});
+  gsap.set(finale,{autoAlpha:1});
+  gsap.set([top,bottom],{clipPath:"inset(0% 0% 0% 0%)"});
+  gsap.set(lines,{yPercent:0,opacity:1});
+ }else{
+  lenis=new Lenis({smoothWheel:true});
+  lenis.on("scroll",ScrollTrigger.update);
+  gsap.ticker.add(function(t){lenis.raf(t*1000)});
+  gsap.ticker.lagSmoothing(0);
+
+  gsap.timeline({
+   defaults:{ease:"none"},
+   scrollTrigger:{trigger:stage,start:"top top",end:function(){return "+="+window.innerHeight*5},scrub:.9,pin:true,anticipatePin:1,invalidateOnRefresh:true}
+  })
+  .to(lead,{clipPath:"inset(0% 48.5% 0% 48.5%)",duration:1},0)
+  .to(shade,{opacity:.88,duration:1},0)
+  .to(left,{xPercent:0,opacity:1,duration:.8,ease:"power3.out"},.18)
+  .to(right,{xPercent:0,opacity:1,duration:.8,ease:"power3.out"},.18)
+  .to(lead,{rotation:68,duration:.8},1)
+  .to(lead,{scale:0,rotation:105,duration:.9,ease:"power2.in"},1.8)
+  .to(flash,{opacity:1,duration:.18},1.8)
+  .to(left,{xPercent:125,opacity:0,duration:.75,ease:"power2.in"},2.05)
+  .to(right,{xPercent:-125,opacity:0,duration:.75,ease:"power2.in"},2.05)
+  .set(finale,{autoAlpha:1},2.78)
+  .to(top,{clipPath:"inset(0% 0% 0% 0%)",duration:.9},2.8)
+  .to(bottom,{clipPath:"inset(0% 0% 0% 0%)",duration:.9},2.8)
+  .to(lines,{yPercent:0,opacity:1,stagger:.08,duration:.55,ease:"power3.out"},3.7);
+
+  var track=$("gal-track"),gal=document.querySelector(".gal");
+  var dist=function(){return Math.max(0,track.scrollWidth-window.innerWidth)};
+  var slide=gsap.to(track,{x:function(){return -dist()},ease:"none",scrollTrigger:{trigger:gal,start:"top top",end:function(){return "+="+dist()},scrub:1,pin:true,anticipatePin:1,invalidateOnRefresh:true}});
+  gsap.utils.toArray(".gal-art img").forEach(function(s,i){
+   gsap.fromTo(s,{rotation:-18},{rotation:18,ease:"none",scrollTrigger:{trigger:s.parentNode,containerAnimation:slide,start:"left right",end:"right left",scrub:true}});
+  });
+  gsap.to($("bar"),{scaleX:1,ease:"none",scrollTrigger:{start:0,end:"max",scrub:.3}});
+  gsap.utils.toArray(".sec h2").forEach(function(h){
+   var t=h.textContent;h.innerHTML="<span class='mk'><span></span></span>";
+   var s=h.firstChild.firstChild;s.textContent=t;
+   gsap.from(s,{yPercent:110,duration:.9,ease:"power3.out",scrollTrigger:{trigger:h,start:"top 88%",toggleActions:"play none none reverse"}});
+  });
+  var pre=$("pre"),pn=$("pre-n"),o={v:0};
+  lenis.stop();
+  gsap.timeline({onComplete:function(){history.scrollRestoration="manual";window.scrollTo(0,0);ScrollTrigger.refresh();lenis.start();pre.remove()}})
+   .to(o,{v:100,duration:1.4,ease:"power2.inOut",onUpdate:function(){pn.textContent=Math.round(o.v)}})
+   .to(".loader-content",{opacity:0,yPercent:-4,duration:.35,ease:"power2.in"},"+=.08")
+   .to(".loader-underlay",{opacity:0,duration:1.05,ease:"power2.inOut"},"<")
+   .to(".loader-panel-left",{xPercent:-105,duration:1.05,ease:"power4.inOut"},"<")
+   .to(".loader-panel-right",{xPercent:105,duration:1.05,ease:"power4.inOut"},"<");
+  addEventListener("load",function(){ScrollTrigger.refresh()});
+  if(document.fonts&&document.fonts.ready)document.fonts.ready.then(function(){ScrollTrigger.refresh()});
+ }
+
+ document.querySelectorAll('a[href^="#"]').forEach(function(a){
+  a.addEventListener("click",function(e){
+   var t=document.querySelector(a.getAttribute("href"));
+   if(!t)return;
+   e.preventDefault();
+   if(lenis)lenis.scrollTo(t,{offset:0});else t.scrollIntoView();
+  });
+ });
+
+ var fine=matchMedia("(pointer:fine)").matches&&!matchMedia("(prefers-reduced-motion: reduce)").matches;
+ if(fine){
+  var cur=$("cur"),cl=cur.firstChild,qx=gsap.quickTo(cur,"x",{duration:.35,ease:"power3"}),qy=gsap.quickTo(cur,"y",{duration:.35,ease:"power3"});
+  addEventListener("mousemove",function(e){cur.style.opacity=1;qx(e.clientX);qy(e.clientY)});
+  document.addEventListener("mouseover",function(e){
+   var c=e.target.closest(".gal-card"),l=e.target.closest("a,button,input,select");
+   cur.classList.toggle("big",!!c);cur.classList.toggle("link",!c&&!!l);
+  });
+  document.querySelectorAll(".nav .res,form button[type=submit],.tabs button").forEach(function(el){
+   el.addEventListener("mousemove",function(e){var r=el.getBoundingClientRect();gsap.to(el,{x:(e.clientX-r.left-r.width/2)*.35,y:(e.clientY-r.top-r.height/2)*.35,duration:.3})});
+   el.addEventListener("mouseleave",function(){gsap.to(el,{x:0,y:0,duration:.7,ease:"elastic.out(1,.4)"})});
+  });
+ }
+
+ var NOTES={"Whole sea bream":["Sea bream, fennel, lemon, parsley, capers, olive oil","Dry Vermentino or Albarino"],"Oak-grilled lamb":["Lamb shoulder, wild garlic, anchovy, new potatoes","Medium-bodied Syrah"],"Hen of the woods":["Maitake, leek, white miso, sourdough crumb","Chilled light red or a dry cider"],"Ember beetroot":["Beetroot, goat's cheese, hazelnut, sherry vinegar","Dry rose or pale ale"],"Burnt honey tart":["Local honey, cream, thyme, butter pastry","Late-harvest Riesling"],"Sorrel & pea soup":["Sorrel, peas, creme fraiche, chive oil","Sparkling water with lemon or a crisp Sauvignon"]};
+ var dlg=$("dlg");
+ document.querySelectorAll(".gal-card").forEach(function(c){
+  c.tabIndex=0;c.setAttribute("role","button");
+  var open=function(){
+   var n=c.querySelector("h3").textContent,a=NOTES[n]||["",""];
+   var sourceImage=c.querySelector(".gal-art img"),dialogImage=dlg.querySelector(".dlg-art img");
+   dialogImage.src=sourceImage.src;dialogImage.alt=sourceImage.alt;
+   $("dlg-t").textContent=n;$("dlg-d").textContent=c.querySelector("p").textContent+" - "+c.querySelector(".price").textContent;
+   $("dlg-i").textContent=a[0];$("dlg-p").textContent=a[1];
+   dlg.showModal();if(lenis)lenis.stop();
+  };
+  c.addEventListener("click",open);
+  c.addEventListener("keydown",function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();open()}});
+ });
+ dlg.addEventListener("close",function(){if(lenis)lenis.start()});
+ dlg.addEventListener("click",function(e){if(e.target===dlg)dlg.close()});
+ $("dlg-x").addEventListener("click",function(){dlg.close()});
+ $("dlg-b").addEventListener("click",function(){dlg.close();var t=$("reserve");if(lenis)lenis.scrollTo(t);else t.scrollIntoView()});
+
+ var TIMES=["6:00 pm","6:30 pm","7:00 pm","7:30 pm","8:00 pm","8:30 pm","9:00 pm"],rf=$("res"),sel="7:00 pm";
+ var today=new Date().toISOString().slice(0,10);rf.date.value=today;rf.date.min=today;
+ function slots(){
+  var s=rf.date.value+rf.guests.value,sd=0,box=$("slots"),first=null,i;
+  for(i=0;i<s.length;i++)sd+=s.charCodeAt(i);
+  var st=TIMES.map(function(t,k){var full=(sd+k*7)%5===0;if(!full&&!first)first=t;return{t:t,full:full}});
+  if(st.some(function(x){return x.t===sel&&x.full}))sel=first;
+  box.innerHTML="";
+  st.forEach(function(x){
+   var b=document.createElement("button");b.type="button";b.className="chip";b.textContent=x.t;b.disabled=x.full;
+   if(x.full)b.title="Fully booked";
+   b.setAttribute("aria-pressed",x.t===sel);
+   b.addEventListener("click",function(){sel=x.t;rf.time.value=sel;slots()});
+   box.appendChild(b);
+  });
+  rf.time.value=sel||"";
+ }
+ rf.date.addEventListener("change",slots);rf.guests.addEventListener("change",slots);slots();
+
+ var cols=document.querySelectorAll(".col"),tabs=document.querySelectorAll(".tabs button");
+ tabs.forEach(function(b){b.addEventListener("click",function(){
+  tabs.forEach(function(x){x.setAttribute("aria-pressed",x===b)});
+  cols.forEach(function(c){c.classList.toggle("dim",b.dataset.f!=="all"&&c.dataset.c!==b.dataset.f)});
+ });});
+
+ $("res").addEventListener("submit",function(e){
+  e.preventDefault();
+  var f=e.target;
+  $("ok").textContent="Thanks, "+f.name.value.split(" ")[0]+". We've noted a table for "+f.guests.value+" at "+f.time.value+" on "+f.date.value+" (demo only, nothing was sent).";
+ });
+
+ var featuredDishes=[
+  {name:"Whole sea bream",description:"Fennel, lemon, salsa verde",price:"34",image:"/images/dish-sea-bream.jpg",alt:"Grilled whole sea bream with lemon"},
+  {name:"Oak-grilled lamb",description:"Wild garlic, anchovy, new potatoes",price:"29",image:"/images/dish-lamb.jpg",alt:"Roast lamb served with potatoes and vegetables"},
+  {name:"Hen of the woods",description:"Charred leek, miso, sourdough crumb",price:"22",image:"/images/dish-mushrooms.jpg",alt:"Fresh mushrooms, the main ingredient in the hen-of-the-woods dish"},
+  {name:"Ember beetroot",description:"Whipped goat's cheese, hazelnut",price:"11",image:"/images/dish-beetroot.jpg",alt:"Beetroot salad with goat cheese and seeds"},
+  {name:"Burnt honey tart",description:"Thyme cream",price:"9",image:"/images/dish-honey-tart.jpg",alt:"Honey tart with a scoop of ice cream"},
+  {name:"Sorrel & pea soup",description:"Crème fraîche, chive oil",price:"9",image:"/images/dish-pea-soup.jpg",alt:"A bowl of green pea soup"}
+ ],featureImage=$("gl-image"),featureStage=$("gl-photo"),featureName=$("gl-title"),featureDescription=$("gl-i"),featurePrice=$("gl-price"),featureIndex=$("gl-index"),featureButtons=$("gl-b"),featureTimer;
+ featuredDishes.forEach(function(dish,index){
+  var button=document.createElement("button");button.type="button";button.textContent=dish.name;button.setAttribute("aria-pressed",index===0);
+  button.addEventListener("click",function(){
+   if(index===Number(featureIndex.textContent.slice(0,2))-1)return;
+   clearTimeout(featureTimer);featureStage.classList.add("changing");
+   featureTimer=setTimeout(function(){
+    featureImage.src=dish.image;featureImage.alt=dish.alt;featureName.textContent=dish.name;featureDescription.textContent=dish.description;featurePrice.textContent=dish.price;featureIndex.textContent=("0"+(index+1)).slice(-2)+" / 06";
+    featureButtons.querySelectorAll("button").forEach(function(item){item.setAttribute("aria-pressed",item===button)});
+    featureStage.classList.remove("changing");
+   },160);
+  });
+  featureButtons.appendChild(button);
+ });
+})();
+</script>
+<script>
+(function(){
+var $=function(i){return document.getElementById(i)};
+var H={0:[13,20],2:[18,22],3:[18,22],4:[18,22],5:[18,23],6:[18,23]},DN=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+function hr(h){return (h>12?h-12:h)+(h>=12?'pm':'am')}
+var nav=document.querySelector('.nav'),st=document.createElement('span');st.className='st';
+function stat(){var n=new Date(),d=n.getDay(),h=n.getHours()+n.getMinutes()/60,t=H[d],on=!!(t&&h>=t[0]&&h<t[1]),txt='';
+if(on)txt='Open now until '+hr(t[1]);else{for(var i=0;i<8;i++){var dd=(d+i)%7,tt=H[dd];if(tt&&(i>0||h<tt[0])){txt='Closed now. Opens '+(i?DN[dd]:'today')+' '+hr(tt[0]);break}}}
+st.textContent=txt;st.dataset.on=on}
+stat();nav.insertBefore(st,nav.querySelector('.links'));setInterval(stat,60000);
+
+var cart={},CK='sorrel-cart';try{cart=JSON.parse(localStorage.getItem(CK)||'{}')}catch(e){}
+var GM={'Oak-grilled lamb':'Oak-grilled lamb shoulder'};
+document.body.insertAdjacentHTML('beforeend',"<button type='button' class='cbtn' id='cb'>Order ahead <b id='cn'>0</b></button><aside class='cd' id='cd' data-lenis-prevent hidden aria-label='Your order'><div class='cdh'><h3>Your order</h3><button type='button' class='sm' id='cx'>Close</button></div><div id='ci'></div><p class='ct'>Total <b id='ct'>$0.00</b></p><label>Pickup time<select id='cp'></select></label><label>Name<input id='cnm' autocomplete='name'></label><button type='button' id='cgo'>Place order</button><p id='cmsg' role='status'></p><p class='note'>Demo only. No payment is taken and nothing is sent.</p></aside>");
+['6:30 pm','7:00 pm','7:30 pm','8:00 pm','8:30 pm','9:00 pm'].forEach(function(t){var o=document.createElement('option');o.textContent=t;$('cp').appendChild(o)});
+function btn(t,f,c){var b=document.createElement('button');b.type='button';b.className=c||'sm';b.textContent=t;b.addEventListener('click',f);return b}
+function render(){var ci=$('ci'),n=0,t=0;ci.innerHTML='';
+Object.keys(cart).forEach(function(k){var it=cart[k];n+=it.q;t+=it.q*it.p;var r=document.createElement('div'),s=document.createElement('span'),q=document.createElement('b');r.className='cr';s.textContent=k;q.textContent=it.q;
+r.appendChild(s);r.appendChild(btn('-',function(){chg(k,-1)}));r.appendChild(q);r.appendChild(btn('+',function(){chg(k,1)}));ci.appendChild(r)});
+if(!n){ci.textContent='Nothing yet. Tap + next to a dish.'}
+$('cn').textContent=n;$('ct').textContent='$'+t.toFixed(2);try{localStorage.setItem(CK,JSON.stringify(cart))}catch(e){}}
+function chg(k,d){cart[k].q+=d;if(cart[k].q<=0)delete cart[k];render()}
+function add(n,p){n=GM[n]||n;if(!(p>=0))return;cart[n]=cart[n]||{p:p,q:0};cart[n].q++;render();$('cb').animate([{transform:'scale(1.15)'},{transform:'scale(1)'}],{duration:250})}
+function tog(o){$('cd').hidden=!o;if(window.lenisStop)window.lenisStop(o)}
+$('cb').addEventListener('click',function(){tog($('cd').hidden)});$('cx').addEventListener('click',function(){tog(false)});
+$('cgo').addEventListener('click',function(){var m=$('cmsg');if(!Object.keys(cart).length){m.textContent='Add a dish first.';return}var nm=$('cnm').value.trim()||'guest';m.textContent='Thanks, '+nm+'. Your order is ready for pickup at '+$('cp').value+' (demo only).';cart={};render()});
+render();
+
+var TAG={'Charred sourdough':'V','Sorrel & pea soup':'V GF','Ember beetroot':'V GF N','Whole sea bream':'GF','Oak-grilled lamb shoulder':'GF','Hen of the woods':'V VG','Burnt honey tart':'V','Smoked chocolate pot':'V GF','Rhubarb & sorrel sorbet':'V VG'};
+var dishes=[].slice.call(document.querySelectorAll('.dish')),menuTxt=[];
+dishes.forEach(function(d){var b=d.querySelector('b'),em=b.querySelector('em'),nm=b.firstChild.textContent.trim(),pr=parseFloat(em.textContent),tg=(TAG[nm]||'').split(' ').filter(Boolean);
+d._t=tg;menuTxt.push(nm+' ($'+pr+') ['+tg.join(',')+']');
+var w=document.createElement('div');w.className='pr2';b.appendChild(w);w.appendChild(em);
+var a=btn('+',function(){add(nm,pr)},'add');a.setAttribute('aria-label','Add '+nm+' to order');w.appendChild(a);
+tg.forEach(function(x){var i=document.createElement('i');i.className='bd';i.textContent=x;d.querySelector(':scope > span').appendChild(i)})});
+var act={};
+document.querySelector('.tabs').insertAdjacentHTML('afterend',"<div class='dtabs' role='group' aria-label='Dietary filters'><button type='button' data-d='V' aria-pressed='false'>Vegetarian</button><button type='button' data-d='VG' aria-pressed='false'>Vegan</button><button type='button' data-d='GF' aria-pressed='false'>Gluten-free</button><button type='button' data-d='NF' aria-pressed='false'>Nut-free</button><small>Tags are a guide. Tell us about allergies when you book.</small></div>");
+[].slice.call(document.querySelectorAll('.dtabs button')).forEach(function(b){b.addEventListener('click',function(){var k=b.dataset.d;act[k]=!act[k];b.setAttribute('aria-pressed',!!act[k]);
+dishes.forEach(function(d){var ok=Object.keys(act).every(function(f){return !act[f]||(f==='NF'?d._t.indexOf('N')<0:d._t.indexOf(f)>=0)});d.classList.toggle('off',!ok)})})});
+
+var dact=document.querySelector('.dlg-act'),da=btn('Add to order',function(){add($('dlg-t').textContent,parseFloat($('dlg-d').textContent.split(' - ').pop()));$('dlg').close();tog(true)},'');da.id='dlg-a';dact.insertBefore(da,dact.firstChild);
+
+var smp=null;
+if(window.claude&&claude.use)claude.use('sample').then(function(s){if(s){smp=s;$('ask').hidden=false}}).catch(function(){});
+$('ask-go').addEventListener('click',function(){var q=$('ask-q').value.trim(),o=$('ask-o');if(!q||!smp)return;o.textContent='Thinking...';
+var p='You are the dining concierge for Sorrel, a wood-fired restaurant. Recommend 2 to 3 dishes from this menu only, in under 90 words, plain text with no markdown. Be honest about the dietary tags (V vegetarian, VG vegan, GF gluten-free, N contains nuts). If the guest mentions allergies, tell them to confirm with staff when booking.\nMenu: '+menuTxt.join('; ')+'\nGuest says: '+q;
+smp(p,{cache:false,onText:function(r){o.textContent=r.text}}).catch(function(e){o.textContent=e&&e.code==='not_granted'?'Permission was declined, so the concierge is unavailable.':'The concierge is unavailable right now. Try again in a moment.'})});
+
+$('res').addEventListener('submit',function(){setTimeout(function(){var f=$('res'),ok=$('ok');if(!ok.textContent||ok.querySelector('a'))return;
+var m=/(\d+):(\d+) (am|pm)/.exec(f.time.value),d=f.date.value.split('-');if(!m||d.length<3)return;
+var h=+m[1]%12+(m[3]==='pm'?12:0),s=new Date(+d[0],d[1]-1,+d[2],h,+m[2]),e=new Date(s.getTime()+72e5),z=function(x){return ('0'+x).slice(-2)},fm=function(t){return t.getFullYear()+z(t.getMonth()+1)+z(t.getDate())+'T'+z(t.getHours())+z(t.getMinutes())+'00'};
+var a=document.createElement('a');a.className='cal';a.target='_blank';a.rel='noopener';a.textContent='Add to Google Calendar';a.style.marginLeft='.8rem';
+a.href='https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent('Dinner at Sorrel')+'&dates='+fm(s)+'/'+fm(e)+'&details='+encodeURIComponent('Table for '+f.guests.value)+'&location='+encodeURIComponent('14 Orchard Lane');ok.appendChild(a)},0)});
+})();
+</script>
+</body>
+</html>
