@@ -385,6 +385,16 @@ footer .wrap{display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap}
  if("scrollRestoration" in history)history.scrollRestoration="manual";
  window.scrollTo(0,0);
  var $=function(id){return document.getElementById(id)};
+ var apiBase=window.SORREL_API_BASE_URL||"http://localhost:5080";
+ window.sorrelApiRequest=async function(path,options){
+  options=options||{};
+  var response=await fetch(apiBase+path,Object.assign({signal:AbortSignal.timeout(5000)},options,{
+   headers:Object.assign({"Content-Type":"application/json"},options.headers||{})
+  }));
+  var result=response.status===204?null:await response.json();
+  if(!response.ok)throw new Error(result&&result.title||"Request failed ("+response.status+").");
+  return result;
+ };
  var stage=$("rr-stage"),lead=$("rr-lead"),shade=$("rr-shade"),flash=$("rr-flash"),
   left=$("rr-left"),right=$("rr-right"),top=$("rr-top"),bottom=$("rr-bottom"),finale=$("rr-finale"),
   lines=gsap.utils.toArray(".rr-line"),lenis=null;
@@ -491,35 +501,79 @@ footer .wrap{display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap}
  $("dlg-x").addEventListener("click",function(){dlg.close()});
  $("dlg-b").addEventListener("click",function(){dlg.close();var t=$("reserve");if(lenis)lenis.scrollTo(t);else t.scrollIntoView()});
 
- var TIMES=["6:00 pm","6:30 pm","7:00 pm","7:30 pm","8:00 pm","8:30 pm","9:00 pm"],rf=$("res"),sel="7:00 pm";
+ var rf=$("res"),slotRequest=0;
  var today=new Date().toISOString().slice(0,10);rf.date.value=today;rf.date.min=today;
- function slots(){
-  var s=rf.date.value+rf.guests.value,sd=0,box=$("slots"),first=null,i;
-  for(i=0;i<s.length;i++)sd+=s.charCodeAt(i);
-  var st=TIMES.map(function(t,k){var full=(sd+k*7)%5===0;if(!full&&!first)first=t;return{t:t,full:full}});
-  if(st.some(function(x){return x.t===sel&&x.full}))sel=first;
-  box.innerHTML="";
-  st.forEach(function(x){
-   var b=document.createElement("button");b.type="button";b.className="chip";b.textContent=x.t;b.disabled=x.full;
-   if(x.full)b.title="Fully booked";
-   b.setAttribute("aria-pressed",x.t===sel);
-   b.addEventListener("click",function(){sel=x.t;rf.time.value=sel;slots()});
-   box.appendChild(b);
-  });
-  rf.time.value=sel||"";
+ async function slots(){
+  var box=$("slots"),request=++slotRequest;
+  box.textContent="Checking availability...";
+  rf.time.value="";
+  rf.querySelector("button[type=submit]").disabled=true;
+  try{
+   var available=await window.sorrelApiRequest("/api/reservations/availability?date="+encodeURIComponent(rf.date.value)+"&guests="+encodeURIComponent(rf.guests.value));
+   if(request!==slotRequest)return;
+   box.innerHTML="";
+   var first=null;
+   available.forEach(function(x){if(x.available&&!first)first=x.time});
+   available.forEach(function(x){
+    var b=document.createElement("button");b.type="button";b.className="chip";b.textContent=x.time;b.disabled=!x.available;
+    if(!x.available)b.title="Fully booked";
+    b.setAttribute("aria-pressed","false");
+    b.addEventListener("click",function(){
+     rf.time.value=x.time;
+     rf.querySelector("button[type=submit]").disabled=false;
+     box.querySelectorAll(".chip").forEach(function(chip){chip.setAttribute("aria-pressed",chip===b)});
+    });
+    box.appendChild(b);
+   });
+   if(first){
+    var firstButton=Array.prototype.find.call(box.querySelectorAll(".chip"),function(button){return button.textContent===first});
+    if(firstButton){firstButton.click()}
+   }else{
+    box.textContent="No tables are available for this date and party size.";
+   }
+  }catch(error){
+   if(request!==slotRequest)return;
+   box.textContent="Availability could not be loaded. Check that the restaurant service is running, then try again.";
+   console.error("Could not load reservation availability.",error);
+  }
  }
  rf.date.addEventListener("change",slots);rf.guests.addEventListener("change",slots);slots();
 
- var cols=document.querySelectorAll(".col"),tabs=document.querySelectorAll(".tabs button");
+ var tabs=document.querySelectorAll(".tabs button");
  tabs.forEach(function(b){b.addEventListener("click",function(){
   tabs.forEach(function(x){x.setAttribute("aria-pressed",x===b)});
-  cols.forEach(function(c){c.classList.toggle("dim",b.dataset.f!=="all"&&c.dataset.c!==b.dataset.f)});
+  document.querySelectorAll(".col").forEach(function(c){c.classList.toggle("dim",b.dataset.f!=="all"&&c.dataset.c!==b.dataset.f)});
  });});
 
- $("res").addEventListener("submit",function(e){
+ function addCalendarLink(f,ok){
+  var match=/(\d+):(\d+) (am|pm)/.exec(f.time.value),date=f.date.value.split("-");
+  if(!match||date.length<3)return;
+  var hour=+match[1]%12+(match[3]==="pm"?12:0);
+  var start=new Date(+date[0],date[1]-1,+date[2],hour,+match[2]);
+  var end=new Date(start.getTime()+72e5);
+  var pad=function(value){return("0"+value).slice(-2)};
+  var format=function(value){return value.getFullYear()+pad(value.getMonth()+1)+pad(value.getDate())+"T"+pad(value.getHours())+pad(value.getMinutes())+"00"};
+  var link=document.createElement("a");
+  link.className="cal";link.target="_blank";link.rel="noopener";link.textContent="Add to Google Calendar";link.style.marginLeft=".8rem";
+  link.href="https://calendar.google.com/calendar/render?action=TEMPLATE&text="+encodeURIComponent("Dinner at Sorrel")+"&dates="+format(start)+"/"+format(end)+"&details="+encodeURIComponent("Table for "+f.guests.value)+"&location="+encodeURIComponent("14 Orchard Lane");
+  ok.appendChild(link);
+ }
+
+ $("res").addEventListener("submit",async function(e){
   e.preventDefault();
   var f=e.target;
-  $("ok").textContent="Thanks, "+f.name.value.split(" ")[0]+". We've noted a table for "+f.guests.value+" at "+f.time.value+" on "+f.date.value+" (demo only, nothing was sent).";
+  var ok=$("ok");
+  ok.textContent="Sending reservation request...";
+  try{
+   var reservation=await window.sorrelApiRequest("/api/reservations",{method:"POST",body:JSON.stringify({
+    name:f.name.value,email:f.email.value,date:f.date.value,guests:Number(f.guests.value),time:f.time.value
+   })});
+   ok.textContent="Thanks, "+reservation.name.split(" ")[0]+". Your table request for "+reservation.guests+" on "+reservation.date+" at "+reservation.time+" has been received.";
+   addCalendarLink(f,ok);
+   slots();
+  }catch(error){
+   ok.textContent=error.message||"Your reservation request could not be sent. Please try again.";
+  }
  });
 
  var featuredDishes=[
@@ -546,8 +600,31 @@ footer .wrap{display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap}
 })();
 </script>
 <script>
-(function(){
+(async function(){
 var $=function(i){return document.getElementById(i)};
+var apiMenu=[],menuLoaded=false;
+function renderMenu(items){
+ var menu=document.querySelector("#menu .menu"),categories=[["start","To start"],["fire","From the fire"],["end","To finish"]];
+ menu.innerHTML="";
+ categories.forEach(function(category){
+  var col=document.createElement("div");col.className="col";col.dataset.c=category[0];
+  var heading=document.createElement("h3");heading.textContent=category[1];col.appendChild(heading);
+  items.filter(function(item){return item.category===category[0]}).forEach(function(item){
+   var dish=document.createElement("p"),name=document.createElement("b"),price=document.createElement("em"),description=document.createElement("span");
+   dish.className="dish";name.appendChild(document.createTextNode(item.name+" "));
+   price.style.fontStyle="normal";price.textContent=Number(item.price).toFixed(2).replace(/\.00$/,"");name.appendChild(price);
+   description.textContent=item.description;dish.appendChild(name);dish.appendChild(description);col.appendChild(dish);
+  });
+  menu.appendChild(col);
+ });
+}
+try{
+ apiMenu=await window.sorrelApiRequest("/api/menu");
+ menuLoaded=true;
+ renderMenu(apiMenu);
+}catch(error){
+ console.error("Could not load the menu from the restaurant service.",error);
+}
 var H={0:[13,20],2:[18,22],3:[18,22],4:[18,22],5:[18,23],6:[18,23]},DN=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 function hr(h){return (h>12?h-12:h)+(h>=12?'pm':'am')}
 var nav=document.querySelector('.nav'),st=document.createElement('span');st.className='st';
@@ -556,24 +633,50 @@ if(on)txt='Open now until '+hr(t[1]);else{for(var i=0;i<8;i++){var dd=(d+i)%7,tt
 st.textContent=txt;st.dataset.on=on}
 stat();nav.insertBefore(st,nav.querySelector('.links'));setInterval(stat,60000);
 
-var cart={},CK='sorrel-cart';try{cart=JSON.parse(localStorage.getItem(CK)||'{}')}catch(e){}
+var cart={},CK='sorrel-cart';
+try{
+ var savedCart=JSON.parse(localStorage.getItem(CK)||'{}');
+ if(menuLoaded)Object.keys(savedCart).forEach(function(key){
+  var item=apiMenu.find(function(candidate){return candidate.id===key||candidate.name===key||candidate.name===({'Oak-grilled lamb':'Oak-grilled lamb shoulder'}[key]||key)});
+  if(item&&savedCart[key].q>0)cart[item.id]={n:item.name,p:item.price,q:savedCart[key].q};
+ });
+ else cart=savedCart;
+}catch(e){console.error("Saved pickup order could not be loaded.",e)}
 var GM={'Oak-grilled lamb':'Oak-grilled lamb shoulder'};
-document.body.insertAdjacentHTML('beforeend',"<button type='button' class='cbtn' id='cb'>Order ahead <b id='cn'>0</b></button><aside class='cd' id='cd' data-lenis-prevent hidden aria-label='Your order'><div class='cdh'><h3>Your order</h3><button type='button' class='sm' id='cx'>Close</button></div><div id='ci'></div><p class='ct'>Total <b id='ct'>$0.00</b></p><label>Pickup time<select id='cp'></select></label><label>Name<input id='cnm' autocomplete='name'></label><button type='button' id='cgo'>Place order</button><p id='cmsg' role='status'></p><p class='note'>Demo only. No payment is taken and nothing is sent.</p></aside>");
+document.body.insertAdjacentHTML('beforeend',"<button type='button' class='cbtn' id='cb'>Order ahead <b id='cn'>0</b></button><aside class='cd' id='cd' data-lenis-prevent hidden aria-label='Your order'><div class='cdh'><h3>Your order</h3><button type='button' class='sm' id='cx'>Close</button></div><div id='ci'></div><p class='ct'>Total <b id='ct'>$0.00</b></p><label>Pickup time<select id='cp'></select></label><label>Name<input id='cnm' autocomplete='name' required></label><button type='button' id='cgo'>Place order</button><p id='cmsg' role='status'></p></aside>");
 ['6:30 pm','7:00 pm','7:30 pm','8:00 pm','8:30 pm','9:00 pm'].forEach(function(t){var o=document.createElement('option');o.textContent=t;$('cp').appendChild(o)});
 function btn(t,f,c){var b=document.createElement('button');b.type='button';b.className=c||'sm';b.textContent=t;b.addEventListener('click',f);return b}
 function render(){var ci=$('ci'),n=0,t=0;ci.innerHTML='';
-Object.keys(cart).forEach(function(k){var it=cart[k];n+=it.q;t+=it.q*it.p;var r=document.createElement('div'),s=document.createElement('span'),q=document.createElement('b');r.className='cr';s.textContent=k;q.textContent=it.q;
+Object.keys(cart).forEach(function(k){var it=cart[k];n+=it.q;t+=it.q*it.p;var r=document.createElement('div'),s=document.createElement('span'),q=document.createElement('b');r.className='cr';s.textContent=it.n||k;q.textContent=it.q;
 r.appendChild(s);r.appendChild(btn('-',function(){chg(k,-1)}));r.appendChild(q);r.appendChild(btn('+',function(){chg(k,1)}));ci.appendChild(r)});
 if(!n){ci.textContent='Nothing yet. Tap + next to a dish.'}
-$('cn').textContent=n;$('ct').textContent='$'+t.toFixed(2);try{localStorage.setItem(CK,JSON.stringify(cart))}catch(e){}}
+$('cn').textContent=n;$('ct').textContent='$'+t.toFixed(2);
+try{localStorage.setItem(CK,JSON.stringify(cart))}catch(e){console.error("Pickup basket could not be saved.",e);if(!$('cmsg').textContent)$('cmsg').textContent='Your basket could not be saved on this device.'}}
 function chg(k,d){cart[k].q+=d;if(cart[k].q<=0)delete cart[k];render()}
-function add(n,p){n=GM[n]||n;if(!(p>=0))return;cart[n]=cart[n]||{p:p,q:0};cart[n].q++;render();$('cb').animate([{transform:'scale(1.15)'},{transform:'scale(1)'}],{duration:250})}
+function add(n,p){var canonical=GM[n]||n,item=apiMenu.find(function(candidate){return candidate.name===canonical||candidate.name===n});
+if(!item){$('cmsg').textContent=menuLoaded?'This dish is not available for pickup.':'The menu service is unavailable. Try again later.';return}
+cart[item.id]=cart[item.id]||{n:item.name,p:item.price,q:0};cart[item.id].q++;render();$('cb').animate([{transform:'scale(1.15)'},{transform:'scale(1)'}],{duration:250})}
 function tog(o){$('cd').hidden=!o;if(window.lenisStop)window.lenisStop(o)}
 $('cb').addEventListener('click',function(){tog($('cd').hidden)});$('cx').addEventListener('click',function(){tog(false)});
-$('cgo').addEventListener('click',function(){var m=$('cmsg');if(!Object.keys(cart).length){m.textContent='Add a dish first.';return}var nm=$('cnm').value.trim()||'guest';m.textContent='Thanks, '+nm+'. Your order is ready for pickup at '+$('cp').value+' (demo only).';cart={};render()});
+$('cgo').addEventListener('click',async function(){
+ var m=$('cmsg'),nm=$('cnm').value.trim();
+ if(!Object.keys(cart).length){m.textContent='Add a dish first.';return}
+ if(nm.length<2){m.textContent='Enter your name to place the order.';$('cnm').focus();return}
+ m.textContent='Sending your pickup order...';
+ try{
+  var order=await window.sorrelApiRequest('/api/orders',{method:'POST',body:JSON.stringify({
+   customerName:nm,pickupTime:$('cp').value,
+   items:Object.keys(cart).map(function(id){return{menuItemId:id,quantity:cart[id].q}})
+  })});
+  m.textContent='Thanks, '+order.customerName+'. Your pickup order has been received for '+order.pickupTime+'. Total: $'+Number(order.total).toFixed(2)+'.';
+  cart={};render();
+ }catch(error){m.textContent=error.message||'Your pickup order could not be submitted. Try again.'}
+});
 render();
 
-var TAG={'Charred sourdough':'V','Sorrel & pea soup':'V GF','Ember beetroot':'V GF N','Whole sea bream':'GF','Oak-grilled lamb shoulder':'GF','Hen of the woods':'V VG','Burnt honey tart':'V','Smoked chocolate pot':'V GF','Rhubarb & sorrel sorbet':'V VG'};
+var TAG={};
+if(menuLoaded)apiMenu.forEach(function(item){TAG[item.name]=item.dietaryTags.join(' ')});
+else TAG={'Charred sourdough':'V','Sorrel & pea soup':'V GF','Ember beetroot':'V GF N','Whole sea bream':'GF','Oak-grilled lamb shoulder':'GF','Hen of the woods':'V VG','Burnt honey tart':'V','Smoked chocolate pot':'V GF','Rhubarb & sorrel sorbet':'V VG'};
 var dishes=[].slice.call(document.querySelectorAll('.dish')),menuTxt=[];
 dishes.forEach(function(d){var b=d.querySelector('b'),em=b.querySelector('em'),nm=b.firstChild.textContent.trim(),pr=parseFloat(em.textContent),tg=(TAG[nm]||'').split(' ').filter(Boolean);
 d._t=tg;menuTxt.push(nm+' ($'+pr+') ['+tg.join(',')+']');
@@ -593,11 +696,6 @@ $('ask-go').addEventListener('click',function(){var q=$('ask-q').value.trim(),o=
 var p='You are the dining concierge for Sorrel, a wood-fired restaurant. Recommend 2 to 3 dishes from this menu only, in under 90 words, plain text with no markdown. Be honest about the dietary tags (V vegetarian, VG vegan, GF gluten-free, N contains nuts). If the guest mentions allergies, tell them to confirm with staff when booking.\nMenu: '+menuTxt.join('; ')+'\nGuest says: '+q;
 smp(p,{cache:false,onText:function(r){o.textContent=r.text}}).catch(function(e){o.textContent=e&&e.code==='not_granted'?'Permission was declined, so the concierge is unavailable.':'The concierge is unavailable right now. Try again in a moment.'})});
 
-$('res').addEventListener('submit',function(){setTimeout(function(){var f=$('res'),ok=$('ok');if(!ok.textContent||ok.querySelector('a'))return;
-var m=/(\d+):(\d+) (am|pm)/.exec(f.time.value),d=f.date.value.split('-');if(!m||d.length<3)return;
-var h=+m[1]%12+(m[3]==='pm'?12:0),s=new Date(+d[0],d[1]-1,+d[2],h,+m[2]),e=new Date(s.getTime()+72e5),z=function(x){return ('0'+x).slice(-2)},fm=function(t){return t.getFullYear()+z(t.getMonth()+1)+z(t.getDate())+'T'+z(t.getHours())+z(t.getMinutes())+'00'};
-var a=document.createElement('a');a.className='cal';a.target='_blank';a.rel='noopener';a.textContent='Add to Google Calendar';a.style.marginLeft='.8rem';
-a.href='https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent('Dinner at Sorrel')+'&dates='+fm(s)+'/'+fm(e)+'&details='+encodeURIComponent('Table for '+f.guests.value)+'&location='+encodeURIComponent('14 Orchard Lane');ok.appendChild(a)},0)});
 })();
 </script>
 </body>

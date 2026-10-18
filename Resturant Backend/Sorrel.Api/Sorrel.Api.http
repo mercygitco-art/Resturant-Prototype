@@ -1,0 +1,37 @@
+@Sorrel.Api_HostAddress = http://localhost:5080
+@reservationDate = 2026-10-20
+@adminToken = replace-with-token-from-login
+
+### Public menu
+GET {{Sorrel.Api_HostAddress}}/api/menu
+Accept: application/json
+
+### Check table availability
+GET {{Sorrel.Api_HostAddress}}/api/reservations/availability?date={{reservationDate}}&guests=2
+Accept: application/json
+
+### Request a table
+POST {{Sorrel.Api_HostAddress}}/api/reservations
+Content-Type: application/json
+
+{
+  "name": "Sample Guest",
+  "email": "guest@example.com",
+  "date": "{{reservationDate}}",
+  "guests": 2,
+  "time": "7:00 pm"
+}
+
+### Sign in as the configured admin
+POST {{Sorrel.Api_HostAddress}}/api/admin/auth/token
+Content-Type: application/json
+
+{
+  "username": "replace-with-admin-username",
+  "password": "replace-with-admin-password"
+}
+
+### List reservations (replace token above)
+GET {{Sorrel.Api_HostAddress}}/api/admin/reservations
+Authorization: Bearer {{adminToken}}
+Accept: application/json
