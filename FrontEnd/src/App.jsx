@@ -1,10 +1,8 @@
-import React, { useEffect, useMemo, useState } from "react";
-import {
-  getMarkupTemplate,
-  getPageStyles,
-  getPageTitle,
-  getScripts,
-} from "./siteMarkup.js";
+import React, { useCallback, useEffect, useState } from "react";
+import { apiRequest } from "./api.js";
+import { initializeSiteAnimations } from "./siteAnimations.js";
+import { sampleMenu } from "./sampleMenu.js";
+import { usePickupOrder } from "./usePickupOrder.js";
 import { SiteChrome } from "./components/SiteChrome.jsx";
 import { IntroSection } from "./components/IntroSection.jsx";
 import { DishExperience } from "./components/DishExperience.jsx";
@@ -12,7 +10,6 @@ import { MenuSection } from "./components/MenuSection.jsx";
 import { AboutSection } from "./components/AboutSection.jsx";
 import { AskKitchen } from "./components/AskKitchen.jsx";
 import { ReservationSection } from "./components/ReservationSection.jsx";
-import { DishDialog } from "./components/DishDialog.jsx";
 import { SiteFooter } from "./components/SiteFooter.jsx";
 
 function loadExternalScript(source) {
@@ -28,74 +25,96 @@ function loadExternalScript(source) {
 }
 
 export default function App() {
-  const [runtimeError, setRuntimeError] = useState("");
-  const markup = useMemo(() => getMarkupTemplate(), []);
+  const [menuItems, setMenuItems] = useState(sampleMenu);
+  const [menuLoading, setMenuLoading] = useState(true);
+  const [menuError, setMenuError] = useState("");
+  const [menuRequest, setMenuRequest] = useState(0);
+  const pickupOrder = usePickupOrder(menuItems, menuLoading, menuError);
+
+  const loadMenu = useCallback(async () => {
+    setMenuLoading(true);
+    setMenuError("");
+
+    try {
+      const items = await apiRequest("/api/menu");
+      setMenuItems(items);
+    } catch (error) {
+      console.error("Could not load the menu from the restaurant service.", error);
+      setMenuItems(sampleMenu);
+      setMenuError(error.message || "The menu could not be loaded.");
+    } finally {
+      setMenuLoading(false);
+    }
+  }, [menuRequest]);
+
+  useEffect(() => {
+    loadMenu();
+  }, [loadMenu]);
 
   useEffect(() => {
     window.history.scrollRestoration = "manual";
     window.scrollTo(0, 0);
 
-    const style = document.createElement("style");
-    style.dataset.sorrelStyles = "true";
-    style.textContent = `${getPageStyles()}\n.react-markup-region{display:contents}`;
-    document.head.appendChild(style);
-
     const previousTitle = document.title;
-    document.title = getPageTitle();
-
-    const { externalScripts, inlineScripts } = getScripts();
+    document.title = "Sorrel — Wood-fired kitchen";
     let cancelled = false;
+    let cleanupAnimations = () => {};
+    const animationScripts = [
+      "https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js",
+      "https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js",
+      "https://cdn.jsdelivr.net/npm/lenis@1.1.14/dist/lenis.min.js",
+    ];
 
     async function initializeSite() {
-      try {
-        for (const source of externalScripts) {
+      for (const source of animationScripts) {
+        try {
           await loadExternalScript(source);
+        } catch (error) {
+          console.warn(
+            `Optional animation script could not be loaded: ${source}`,
+            error,
+          );
         }
-
-        if (cancelled) return;
-
-        inlineScripts.forEach((source) => {
-          const script = document.createElement("script");
-          script.textContent = source;
-          document.body.appendChild(script);
-        });
-      } catch (error) {
-        if (cancelled) return;
-
-        console.error("Sorrel site initialization failed.", error);
-        setRuntimeError(
-          "Some interactive features could not load. Check your internet connection and refresh to try again.",
-        );
       }
+
+      if (cancelled) return;
+      cleanupAnimations = initializeSiteAnimations();
     }
 
     initializeSite();
 
     return () => {
       cancelled = true;
-      style.remove();
+      cleanupAnimations();
       document.title = previousTitle;
     };
   }, []);
 
   return (
     <>
-      <SiteChrome markup={markup.chrome} />
+      <SiteChrome />
       <main id="top">
-        <IntroSection markup={markup.intro} />
-        <DishExperience markup={markup.dishes} />
-        <MenuSection markup={markup.menu} />
-        <AboutSection markup={markup.about} />
-        <AskKitchen markup={markup.ask} />
-        <ReservationSection markup={markup.reservation} />
+        <IntroSection />
+        <DishExperience
+          items={menuItems}
+          loading={menuLoading}
+          error={menuError}
+          orderingAvailable={!menuLoading && !menuError}
+          onAdd={pickupOrder.addItem}
+          onOpenCart={() => pickupOrder.setCartOpen(true)}
+        />
+        <MenuSection
+          items={menuItems}
+          loading={menuLoading}
+          error={menuError}
+          onRetry={() => setMenuRequest((request) => request + 1)}
+          pickupOrder={pickupOrder}
+        />
+        <AboutSection />
+        <AskKitchen items={menuItems} />
+        <ReservationSection />
       </main>
-      <DishDialog markup={markup.dialog} />
-      <SiteFooter markup={markup.footer} />
-      {runtimeError && (
-        <p className="site-runtime-error" role="alert">
-          {runtimeError}
-        </p>
-      )}
+      <SiteFooter />
     </>
   );
 }

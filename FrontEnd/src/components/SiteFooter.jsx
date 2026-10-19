@@ -1,6 +1,12 @@
 import React from "react";
-import { MarkupRegion } from "./MarkupRegion.jsx";
 
-export function SiteFooter({ markup }) {
-  return <MarkupRegion markup={markup} />;
+export function SiteFooter() {
+  return (
+    <footer>
+      <div className="wrap">
+        <span>Sorrel · 14 Orchard Lane · hello@sorrel.example</span>
+        <span>Demo page — details are placeholders</span>
+      </div>
+    </footer>
+  );
 }

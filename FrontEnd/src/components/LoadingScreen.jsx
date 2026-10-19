@@ -1,8 +1,35 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 
 export function LoadingScreen() {
+  const [visible, setVisible] = useState(true);
+  const [exiting, setExiting] = useState(false);
+
+  useEffect(() => {
+    const reducedMotion = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
+    const startExit = window.setTimeout(
+      () => setExiting(true),
+      reducedMotion ? 0 : 1000,
+    );
+    const remove = window.setTimeout(
+      () => setVisible(false),
+      reducedMotion ? 0 : 1600,
+    );
+    return () => {
+      window.clearTimeout(startExit);
+      window.clearTimeout(remove);
+    };
+  }, []);
+
+  if (!visible) return null;
+
   return (
-    <div className="pre loader-screen" id="pre" aria-hidden="true">
+    <div
+      className={`pre loader-screen${exiting ? " loader-exit" : ""}`}
+      id="pre"
+      aria-hidden="true"
+    >
       <img className="loader-underlay" src="/images/chef-flame.png" alt="" />
       <div className="loader-doors" aria-hidden="true">
         <div className="loader-panel loader-panel-left">

@@ -1,17 +1,17 @@
 {
   "format": 1,
   "restore": {
-    "D:\\My Projects\\Resturant Prototype\\backend\\Sorrel.Api\\Sorrel.Api.csproj": {}
+    "D:\\My Projects\\Resturant Prototype\\Resturant Backend\\Sorrel.Api\\Sorrel.Api.csproj": {}
   },
   "projects": {
-    "D:\\My Projects\\Resturant Prototype\\backend\\Sorrel.Api\\Sorrel.Api.csproj": {
+    "D:\\My Projects\\Resturant Prototype\\Resturant Backend\\Sorrel.Api\\Sorrel.Api.csproj": {
       "version": "1.0.0",
       "restore": {
-        "projectUniqueName": "D:\\My Projects\\Resturant Prototype\\backend\\Sorrel.Api\\Sorrel.Api.csproj",
+        "projectUniqueName": "D:\\My Projects\\Resturant Prototype\\Resturant Backend\\Sorrel.Api\\Sorrel.Api.csproj",
         "projectName": "Sorrel.Api",
-        "projectPath": "D:\\My Projects\\Resturant Prototype\\backend\\Sorrel.Api\\Sorrel.Api.csproj",
+        "projectPath": "D:\\My Projects\\Resturant Prototype\\Resturant Backend\\Sorrel.Api\\Sorrel.Api.csproj",
         "packagesPath": "C:\\Users\\Hiruna\\.nuget\\packages\\",
-        "outputPath": "D:\\My Projects\\Resturant Prototype\\backend\\Sorrel.Api\\obj\\",
+        "outputPath": "D:\\My Projects\\Resturant Prototype\\Resturant Backend\\Sorrel.Api\\obj\\",
         "projectStyle": "PackageReference",
         "configFilePaths": [
           "C:\\Users\\Hiruna\\AppData\\Roaming\\NuGet\\NuGet.Config",
