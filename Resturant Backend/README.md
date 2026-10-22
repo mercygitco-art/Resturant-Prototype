@@ -75,13 +75,20 @@ Remove-Item Env:SORREL_TEST_CONNECTION_STRING
 
 The integration suite was exercised against the local PostgreSQL 18 server; it creates and drops uniquely named schemas and does not alter the application's normal database.
 
-Browser tests run against a local Vite server with stubbed API responses:
+Browser tests run against a local Vite server and a temporary PostgreSQL-backed API:
 
 ```powershell
 Set-Location "D:\My Projects\Resturant Prototype\FrontEnd"
 npx playwright install chromium
+$entry = dotnet user-secrets list --project "..\Resturant Backend\Sorrel.Api\Sorrel.Api.csproj" |
+  Where-Object { $_ -like "ConnectionStrings:RestaurantDatabase = *" }
+if (-not $entry) { throw "Configure the PostgreSQL connection string first." }
+$env:SORREL_TEST_CONNECTION_STRING = $entry -replace "^ConnectionStrings:RestaurantDatabase = ", ""
 npm run test:e2e
+Remove-Item Env:SORREL_TEST_CONNECTION_STRING
 ```
+
+The browser runner starts the real API against a randomly named temporary schema and drops it afterward. The configured PostgreSQL role must be allowed to create/drop schemas. Browser requests, including staff login and account creation, go to the live API rather than mocked routes.
 
 ## Query workspace in pgAdmin
 

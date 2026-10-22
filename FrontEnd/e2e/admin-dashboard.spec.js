@@ -1,99 +1,66 @@
+import { randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
 
-const adminAccount = {
-  id: "admin-id",
-  username: "restaurant-admin",
-  role: "Admin",
-  isActive: true,
-  createdAtUtc: "2026-01-01T00:00:00Z",
+const apiBaseUrl = "http://127.0.0.1:5081";
+const adminCredentials = {
+  username: "e2e-admin",
+  password: "e2e-test-password-that-is-long",
 };
 
-async function installApiMocks(page, loginRole = "Admin") {
-  const accounts = [adminAccount];
-
-  await page.route("https://**/*", (route) => route.abort());
-  await page.route("**/api/**", async (route) => {
-    const request = route.request();
-    const url = new URL(request.url());
-    const method = request.method();
-    let status = 200;
-    let result = {};
-
-    if (url.pathname === "/api/menu") {
-      result = [{
-        id: "dish-id",
-        name: "Charred sourdough",
-        description: "Cultured butter",
-        category: "start",
-        price: 6,
-        dietaryTags: ["V"],
-        isAvailable: true,
-      }];
-    } else if (url.pathname === "/api/reservations/availability") {
-      result = [{ time: "6:00 pm", available: true }];
-    } else if (url.pathname === "/api/admin/auth/token" && method === "POST") {
-      result = {
-        accessToken: "browser-test-token",
-        expiresAtUtc: new Date(Date.now() + 60_000).toISOString(),
-        accountId: "admin-id",
-        username: "restaurant-admin",
-        role: loginRole,
-      };
-    } else if (url.pathname === "/api/admin/menu") {
-      result = [];
-    } else if (url.pathname === "/api/admin/reservations"
-      || url.pathname === "/api/admin/orders") {
-      result = [];
-    } else if (url.pathname === "/api/admin/accounts" && method === "GET") {
-      result = accounts;
-    } else if (url.pathname === "/api/admin/accounts" && method === "POST") {
-      const body = request.postDataJSON();
-      const account = {
-        ...body,
-        id: "staff-id",
-        isActive: true,
-        createdAtUtc: "2026-01-01T00:00:00Z",
-      };
-      accounts.push(account);
-      status = 201;
-      result = account;
-    } else {
-      status = 204;
-      result = undefined;
-    }
-
-    await route.fulfill({
-      status,
-      ...(result === undefined
-        ? {}
-        : { contentType: "application/json", body: JSON.stringify(result) }),
-    });
+async function createStaffAccount(request, username) {
+  const loginResponse = await request.post(`${apiBaseUrl}/api/admin/auth/token`, {
+    data: adminCredentials,
   });
+  expect(loginResponse.status()).toBe(200);
+  const { accessToken } = await loginResponse.json();
+
+  const createResponse = await request.post(`${apiBaseUrl}/api/admin/accounts`, {
+    headers: { Authorization: `Bearer ${accessToken}` },
+    data: {
+      username,
+      password: "temporary-password-123",
+      role: "Staff",
+    },
+  });
+  expect(createResponse.status()).toBe(201);
 }
 
-test("admin signs in and creates an individual staff account", async ({ page }) => {
-  await installApiMocks(page);
+test.beforeEach(async ({ page }) => {
+  await page.route("https://**/*", (route) => route.abort());
+});
+
+test("admin signs in and creates a real staff account", async ({ page }) => {
+  const username = `evening-${randomUUID().slice(0, 8)}`;
+  const menuResponsePromise = page.waitForResponse(
+    (response) => new URL(response.url()).pathname === "/api/menu",
+  );
   await page.goto("/");
+  const menuResponse = await menuResponsePromise;
+  expect(menuResponse.status()).toBe(200);
+  expect(await menuResponse.json()).not.toHaveLength(0);
+
   await page.getByRole("link", { name: "Staff", exact: true }).click();
-  await page.getByLabel("Username").fill("restaurant-admin");
-  await page.getByLabel("Password").fill("a-strong-test-password");
+  await page.getByLabel("Username").fill(adminCredentials.username);
+  await page.getByLabel("Password").fill(adminCredentials.password);
   await page.getByRole("button", { name: "Sign in" }).click();
 
   await page.getByRole("button", { name: "accounts" }).click();
-  await page.getByLabel("Username").fill("evening-staff");
+  await page.getByLabel("Username").fill(username);
   await page.getByLabel("Temporary password").fill("temporary-password-123");
   await page.getByRole("button", { name: "Create account" }).click();
 
-  await expect(page.getByRole("heading", { name: "evening-staff" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: username })).toBeVisible();
   await expect(page.getByText("Staff account created.")).toBeVisible();
 });
 
-test("staff accounts do not see admin-only tools", async ({ page }) => {
-  await installApiMocks(page, "Staff");
+test("staff accounts do not see admin-only tools", async ({ page, request }) => {
+  const username = `staff-${randomUUID().slice(0, 8)}`;
+  await createStaffAccount(request, username);
+
   await page.goto("/");
   await page.getByRole("link", { name: "Staff", exact: true }).click();
-  await page.getByLabel("Username").fill("evening-staff");
-  await page.getByLabel("Password").fill("a-strong-test-password");
+  await page.getByLabel("Username").fill(username);
+  await page.getByLabel("Password").fill("temporary-password-123");
   await page.getByRole("button", { name: "Sign in" }).click();
 
   await expect(page.getByRole("button", { name: "reservations" })).toBeVisible();

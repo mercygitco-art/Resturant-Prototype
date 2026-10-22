@@ -88,6 +88,93 @@ public sealed class ApiIntegrationTests(PostgresApiFixture fixture)
     }
 
     [Fact]
+    public async Task OverlappingReservationsRespectPeakCapacityThroughAvailabilityAndBookingApi()
+    {
+        var date = NextFriday().AddDays(35).ToString("yyyy-MM-dd");
+
+        for (var index = 0; index < 5; index++)
+        {
+            var time = index < 4 ? "6:00 pm" : "7:00 pm";
+            using var response = await fixture.Client.PostAsJsonAsync(
+                "/api/reservations",
+                new
+                {
+                    name = $"Overlap Guest {index}",
+                    email = $"overlap-{index}@example.test",
+                    date,
+                    guests = 8,
+                    time
+                });
+            Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        }
+
+        using var availabilityResponse = await fixture.Client.GetAsync(
+            $"/api/reservations/availability?date={date}&guests=1");
+        availabilityResponse.EnsureSuccessStatusCode();
+        using var availability = await JsonDocument.ParseAsync(
+            await availabilityResponse.Content.ReadAsStreamAsync());
+        Assert.Contains(
+            availability.RootElement.EnumerateArray(),
+            slot => slot.GetProperty("time").GetString() == "6:30 pm"
+                && !slot.GetProperty("available").GetBoolean());
+
+        using var overlappingBookingResponse = await fixture.Client.PostAsJsonAsync(
+            "/api/reservations",
+            new
+            {
+                name = "Over capacity guest",
+                email = "over-capacity@example.test",
+                date,
+                guests = 1,
+                time = "6:30 pm"
+            });
+        Assert.Equal(HttpStatusCode.Conflict, overlappingBookingResponse.StatusCode);
+    }
+
+    [Fact]
+    public async Task PublicEndpointsRejectInvalidReservationAndOrderInputs()
+    {
+        var futureDate = NextFriday().AddDays(14).ToString("yyyy-MM-dd");
+        var invalidReservations = new[]
+        {
+            new { name = "Valid Guest", email = "valid@example.test", date = futureDate, guests = 9, time = "6:00 pm" },
+            new { name = "Valid Guest", email = "not-an-email", date = futureDate, guests = 2, time = "6:00 pm" },
+            new { name = "Valid Guest", email = "valid@example.test", date = futureDate, guests = 2, time = "5:30 pm" }
+        };
+
+        foreach (var request in invalidReservations)
+        {
+            using var response = await fixture.Client.PostAsJsonAsync(
+                "/api/reservations", request);
+            Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        }
+
+        using var invalidAvailability = await fixture.Client.GetAsync(
+            $"/api/reservations/availability?date={futureDate}&guests=9");
+        Assert.Equal(HttpStatusCode.BadRequest, invalidAvailability.StatusCode);
+
+        using var invalidPickupTime = await fixture.Client.PostAsJsonAsync(
+            "/api/orders",
+            new
+            {
+                customerName = "Valid Guest",
+                pickupTime = "5:00 pm",
+                items = new[] { new { menuItemId = Guid.NewGuid(), quantity = 1 } }
+            });
+        Assert.Equal(HttpStatusCode.BadRequest, invalidPickupTime.StatusCode);
+
+        using var invalidQuantity = await fixture.Client.PostAsJsonAsync(
+            "/api/orders",
+            new
+            {
+                customerName = "Valid Guest",
+                pickupTime = "6:30 pm",
+                items = new[] { new { menuItemId = Guid.NewGuid(), quantity = 21 } }
+            });
+        Assert.Equal(HttpStatusCode.BadRequest, invalidQuantity.StatusCode);
+    }
+
+    [Fact]
     public async Task ConcurrentRequestsCannotExceedSeatCapacity()
     {
         var date = NextFriday().AddDays(7).ToString("yyyy-MM-dd");
@@ -244,6 +331,106 @@ public sealed class ApiIntegrationTests(PostgresApiFixture fixture)
             account.LockoutEndUtc.Value,
             DateTime.UtcNow.AddMinutes(14),
             DateTime.UtcNow.AddMinutes(16));
+    }
+
+    [Fact]
+    public async Task AdminAccountManagementValidatesRolesNamesAndPasswordChanges()
+    {
+        using var admin = await LoginAsync(
+            PostgresApiFixture.AdminUsername,
+            PostgresApiFixture.AdminPassword);
+        var adminToken = admin.RootElement.GetProperty("accessToken").GetString()!;
+        var adminAccountId = admin.RootElement.GetProperty("accountId").GetGuid();
+
+        using var duplicateAccountRequest = new HttpRequestMessage(
+            HttpMethod.Post, "/api/admin/accounts")
+        {
+            Content = JsonContent.Create(new
+            {
+                username = PostgresApiFixture.AdminUsername,
+                password = "another-valid-password",
+                role = "Staff"
+            })
+        };
+        duplicateAccountRequest.Headers.Authorization = new AuthenticationHeaderValue(
+            "Bearer", adminToken);
+        using var duplicateAccountResponse = await fixture.Client.SendAsync(
+            duplicateAccountRequest);
+        Assert.Equal(HttpStatusCode.Conflict, duplicateAccountResponse.StatusCode);
+
+        using var invalidRoleRequest = new HttpRequestMessage(
+            HttpMethod.Post, "/api/admin/accounts")
+        {
+            Content = JsonContent.Create(new
+            {
+                username = "invalid-role-user",
+                password = "temporary-password-123",
+                role = "Owner"
+            })
+        };
+        invalidRoleRequest.Headers.Authorization = new AuthenticationHeaderValue(
+            "Bearer", adminToken);
+        using var invalidRoleResponse = await fixture.Client.SendAsync(invalidRoleRequest);
+        Assert.Equal(HttpStatusCode.BadRequest, invalidRoleResponse.StatusCode);
+
+        using var selfDemotionRequest = new HttpRequestMessage(
+            HttpMethod.Patch, $"/api/admin/accounts/{adminAccountId}")
+        {
+            Content = JsonContent.Create(new
+            {
+                role = "Staff",
+                isActive = true
+            })
+        };
+        selfDemotionRequest.Headers.Authorization = new AuthenticationHeaderValue(
+            "Bearer", adminToken);
+        using var selfDemotionResponse = await fixture.Client.SendAsync(selfDemotionRequest);
+        Assert.Equal(HttpStatusCode.Conflict, selfDemotionResponse.StatusCode);
+
+        using var createStaffRequest = new HttpRequestMessage(
+            HttpMethod.Post, "/api/admin/accounts")
+        {
+            Content = JsonContent.Create(new
+            {
+                username = "password-change-user",
+                password = "temporary-password-123",
+                role = "Staff"
+            })
+        };
+        createStaffRequest.Headers.Authorization = new AuthenticationHeaderValue(
+            "Bearer", adminToken);
+        using var createStaffResponse = await fixture.Client.SendAsync(createStaffRequest);
+        Assert.Equal(HttpStatusCode.Created, createStaffResponse.StatusCode);
+        using var createdAccount = await JsonDocument.ParseAsync(
+            await createStaffResponse.Content.ReadAsStreamAsync());
+        var staffAccountId = createdAccount.RootElement.GetProperty("id").GetGuid();
+
+        using var passwordUpdateRequest = new HttpRequestMessage(
+            HttpMethod.Patch, $"/api/admin/accounts/{staffAccountId}")
+        {
+            Content = JsonContent.Create(new
+            {
+                role = "Staff",
+                isActive = true,
+                newPassword = "replacement-password-456"
+            })
+        };
+        passwordUpdateRequest.Headers.Authorization = new AuthenticationHeaderValue(
+            "Bearer", adminToken);
+        using var passwordUpdateResponse = await fixture.Client.SendAsync(
+            passwordUpdateRequest);
+        Assert.Equal(HttpStatusCode.OK, passwordUpdateResponse.StatusCode);
+
+        using var oldPasswordResponse = await fixture.Client.PostAsJsonAsync(
+            "/api/admin/auth/token",
+            new { username = "password-change-user", password = "temporary-password-123" });
+        Assert.Equal(HttpStatusCode.Unauthorized, oldPasswordResponse.StatusCode);
+
+        using var replacementPassword = await LoginAsync(
+            "password-change-user", "replacement-password-456");
+        Assert.Equal(
+            "Staff",
+            replacementPassword.RootElement.GetProperty("role").GetString());
     }
 
     [Fact]
