@@ -11,6 +11,7 @@ import { AboutSection } from "./components/AboutSection.jsx";
 import { AskKitchen } from "./components/AskKitchen.jsx";
 import { ReservationSection } from "./components/ReservationSection.jsx";
 import { SiteFooter } from "./components/SiteFooter.jsx";
+import { AdminDashboard } from "./components/AdminDashboard.jsx";
 
 function loadExternalScript(source) {
   return new Promise((resolve, reject) => {
@@ -113,6 +114,7 @@ export default function App() {
         <AboutSection />
         <AskKitchen items={menuItems} />
         <ReservationSection />
+        <AdminDashboard />
       </main>
       <SiteFooter />
     </>

@@ -17,7 +17,9 @@ public static class RestaurantRules
             DateTimeStyles.None,
             out time);
 
-    public static IReadOnlyList<TimeOnly> ReservationTimes(DateOnly date)
+    public static IReadOnlyList<TimeOnly> ReservationTimes(
+        DateOnly date,
+        TimeOnly? currentTime = null)
     {
         var (opens, closes) = date.DayOfWeek switch
         {
@@ -41,6 +43,38 @@ public static class RestaurantRules
             times.Add(time);
         }
 
-        return times;
+        return currentTime.HasValue
+            ? times.Where(time => time > currentTime.Value).ToList()
+            : times;
+    }
+
+    public static bool CanAccommodate(
+        IEnumerable<ReservationSeatUsage> reservations,
+        TimeOnly requestedTime,
+        int requestedGuests,
+        int seatCapacity = SeatCapacity)
+    {
+        var requestedEnd = requestedTime.AddHours(2);
+        var overlappingReservations = reservations
+            .Where(reservation =>
+                reservation.Time < requestedEnd
+                && reservation.Time.AddHours(2) > requestedTime)
+            .ToArray();
+        var checkpoints = overlappingReservations
+            .Select(reservation =>
+                reservation.Time > requestedTime ? reservation.Time : requestedTime)
+            .Append(requestedTime)
+            .Where(time => time < requestedEnd)
+            .Distinct();
+
+        return checkpoints.All(time =>
+            overlappingReservations
+                .Where(reservation =>
+                    reservation.Time <= time
+                    && reservation.Time.AddHours(2) > time)
+                .Sum(reservation => reservation.Guests)
+            + requestedGuests <= seatCapacity);
     }
 }
+
+public sealed record ReservationSeatUsage(TimeOnly Time, int Guests);

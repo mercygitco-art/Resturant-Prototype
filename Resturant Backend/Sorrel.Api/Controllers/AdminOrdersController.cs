@@ -7,7 +7,7 @@ using Sorrel.Api.Data;
 namespace Sorrel.Api.Controllers;
 
 [ApiController]
-[Authorize(Roles = "Admin")]
+[Authorize(Roles = "Admin,Staff")]
 [Route("api/admin/orders")]
 public sealed class AdminOrdersController(RestaurantDbContext db) : ControllerBase
 {

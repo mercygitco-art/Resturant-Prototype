@@ -1,7 +1,11 @@
 using System.Text;
+using System.Net;
+using System.Security.Claims;
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.IdentityModel.Tokens;
 using Sorrel.Api.Data;
 using Sorrel.Api.Services;
@@ -15,13 +19,6 @@ if (string.IsNullOrWhiteSpace(signingKey) || Encoding.UTF8.GetByteCount(signingK
         "Configure Jwt:SigningKey with at least 32 bytes using user-secrets or the Jwt__SigningKey environment variable.");
 }
 
-if (string.IsNullOrWhiteSpace(builder.Configuration["Admin:Username"])
-    || string.IsNullOrWhiteSpace(builder.Configuration["Admin:Password"]))
-{
-    throw new InvalidOperationException(
-        "Configure Admin:Username and Admin:Password using user-secrets or the Admin__Username and Admin__Password environment variables.");
-}
-
 var connectionString = builder.Configuration.GetConnectionString("RestaurantDatabase");
 if (string.IsNullOrWhiteSpace(connectionString))
 {
@@ -29,12 +26,25 @@ if (string.IsNullOrWhiteSpace(connectionString))
         "Configure ConnectionStrings:RestaurantDatabase or the ConnectionStrings__RestaurantDatabase environment variable.");
 }
 
+var restaurantTimeZoneId = builder.Configuration["Restaurant:TimeZone"];
+var restaurantTimeZone = string.IsNullOrWhiteSpace(restaurantTimeZoneId)
+    ? TimeZoneInfo.Local
+    : TimeZoneInfo.FindSystemTimeZoneById(restaurantTimeZoneId);
+
 builder.Services.AddControllers();
 builder.Services.AddOpenApi();
 builder.Services.AddDbContext<RestaurantDbContext>(options =>
     options.UseNpgsql(connectionString));
+builder.Services.AddSingleton(restaurantTimeZone);
+builder.Services.AddScoped<DatabaseMigrationInitializer>();
 builder.Services.AddScoped<MenuSeeder>();
+builder.Services.AddScoped<StaffAccountSeeder>();
 builder.Services.AddScoped<TokenService>();
+builder.Services.AddHealthChecks()
+    .AddCheck<RestaurantDatabaseHealthCheck>(
+        "postgres",
+        failureStatus: HealthStatus.Unhealthy,
+        tags: ["ready"]);
 
 builder.Services
     .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
@@ -51,8 +61,43 @@ builder.Services
             ValidateLifetime = true,
             ClockSkew = TimeSpan.FromSeconds(30)
         };
+        options.Events = new JwtBearerEvents
+        {
+            OnTokenValidated = async context =>
+            {
+                var subject = context.Principal?.FindFirstValue(ClaimTypes.NameIdentifier);
+                var role = context.Principal?.FindFirstValue(ClaimTypes.Role);
+                if (!Guid.TryParse(subject, out var accountId) || string.IsNullOrEmpty(role))
+                {
+                    context.Fail("The staff token is missing account claims.");
+                    return;
+                }
+
+                var db = context.HttpContext.RequestServices
+                    .GetRequiredService<RestaurantDbContext>();
+                var account = await db.StaffAccounts
+                    .AsNoTracking()
+                    .Where(candidate => candidate.Id == accountId)
+                    .Select(candidate => new { candidate.IsActive, candidate.Role })
+                    .SingleOrDefaultAsync(context.HttpContext.RequestAborted);
+                if (account is null || !account.IsActive || account.Role != role)
+                {
+                    context.Fail("The staff account is inactive or its role has changed.");
+                }
+            }
+        };
     });
 builder.Services.AddAuthorization();
+
+var adminLoginPermitLimit = builder.Configuration.GetValue(
+    "RateLimiting:AdminLogin:PermitLimit", 5);
+var adminLoginWindowSeconds = builder.Configuration.GetValue(
+    "RateLimiting:AdminLogin:WindowSeconds", 60);
+if (adminLoginPermitLimit < 1 || adminLoginWindowSeconds < 1)
+{
+    throw new InvalidOperationException(
+        "Admin login rate limits must use positive permit and window values.");
+}
 
 var allowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>()
     ?? ["http://localhost:5173", "http://127.0.0.1:5173"];
@@ -67,8 +112,8 @@ builder.Services.AddRateLimiter(options =>
             context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
             _ => new FixedWindowRateLimiterOptions
             {
-                PermitLimit = 5,
-                Window = TimeSpan.FromMinutes(1),
+                PermitLimit = adminLoginPermitLimit,
+                Window = TimeSpan.FromSeconds(adminLoginWindowSeconds),
                 QueueLimit = 0
             }));
 });
@@ -82,9 +127,32 @@ if (app.Environment.IsDevelopment())
 
 await using (var scope = app.Services.CreateAsyncScope())
 {
-    var db = scope.ServiceProvider.GetRequiredService<RestaurantDbContext>();
-    await db.Database.EnsureCreatedAsync();
+    if (builder.Configuration.GetValue("Database:ApplyMigrationsOnStartup", true))
+    {
+        await scope.ServiceProvider
+            .GetRequiredService<DatabaseMigrationInitializer>()
+            .MigrateAsync();
+    }
     await scope.ServiceProvider.GetRequiredService<MenuSeeder>().SeedAsync();
+    await scope.ServiceProvider.GetRequiredService<StaffAccountSeeder>().SeedAsync();
+}
+
+if (builder.Configuration.GetValue("ForwardedHeaders:Enabled", false))
+{
+    var knownProxy = builder.Configuration["ForwardedHeaders:KnownProxy"];
+    if (!IPAddress.TryParse(knownProxy, out var proxyAddress))
+    {
+        throw new InvalidOperationException(
+            "Configure ForwardedHeaders:KnownProxy with the trusted reverse proxy IP when forwarded headers are enabled.");
+    }
+
+    var forwardedHeadersOptions = new ForwardedHeadersOptions
+    {
+        ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto
+    };
+    forwardedHeadersOptions.KnownProxies.Add(proxyAddress);
+    app.UseForwardedHeaders(forwardedHeadersOptions);
+    app.UseHttpsRedirection();
 }
 
 app.UseRateLimiter();
@@ -92,5 +160,15 @@ app.UseCors("Frontend");
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();
+app.MapHealthChecks("/health/live", new()
+{
+    Predicate = _ => false
+});
+app.MapHealthChecks("/health/ready", new()
+{
+    Predicate = check => check.Tags.Contains("ready")
+});
 
 app.Run();
+
+public partial class Program { }

@@ -269,3 +269,31 @@ footer .wrap{display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap}
 .menu-retry{margin-left:.5rem;padding:.45rem .9rem}
 .gal-card .gal-art img{transition:transform .6s ease}
 .gal-card:hover .gal-art img{transform:scale(1.04)}
+.admin{background:var(--ink)}
+.admin-login{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem;max-width:560px}
+.admin-intro{grid-column:1/-1;color:var(--muted);margin:0}
+.admin-toolbar,.admin-heading,.admin-row,.admin-actions,.admin-form-actions{display:flex;align-items:center;justify-content:space-between;gap:1rem}
+.admin-toolbar{margin-bottom:2rem}
+.admin-tabs,.admin-actions,.admin-form-actions{display:flex;flex-wrap:wrap;gap:.5rem}
+.admin-tabs button,.admin-secondary,.admin-signout{padding:.65rem 1rem;font-size:.7rem}
+.admin-tabs button[aria-pressed=true],.admin-secondary{background:transparent;border:1px solid var(--line);color:var(--paper)}
+.admin-tabs button[aria-pressed=true]{border-color:var(--acid);color:var(--acid)}
+.admin-panel{border:1px solid var(--line);border-radius:18px;padding:clamp(1rem,3vw,2rem)}
+.admin-heading{margin-bottom:1.5rem}
+.admin-heading h3{font-size:2rem}
+.admin-menu-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem;padding:1.5rem 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin-bottom:1.5rem}
+.admin-tags{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:1rem;border:1px solid var(--line);padding:.75rem 1rem}
+.admin-tags label{display:flex;align-items:center;gap:.4rem}
+.admin-tags input{accent-color:var(--acid)}
+.admin-form-actions{grid-column:1/-1}
+.admin-list{display:grid}
+.admin-row{padding:1rem 0;border-bottom:1px solid var(--line)}
+.admin-row:last-child{border-bottom:0}
+.admin-row h4,.admin-row p{margin:0}
+.admin-row h4{font-size:1.25rem}
+.admin-row p{font-size:.85rem;color:var(--muted)}
+.admin-row select{min-width:9rem}
+.admin-message{color:var(--acid)}
+.admin-account-form{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:end;gap:1rem;padding:0 0 1.5rem;border-bottom:1px solid var(--line);margin-bottom:1.5rem}
+footer a{color:var(--paper)}
+@media(max-width:760px){.admin-login,.admin-menu-form,.admin-account-form{grid-template-columns:1fr}.admin-tags,.admin-form-actions{grid-column:auto}.admin-row{align-items:flex-start;flex-direction:column}.admin-toolbar{align-items:flex-start}}

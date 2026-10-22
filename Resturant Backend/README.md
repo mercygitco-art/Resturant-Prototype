@@ -23,9 +23,11 @@ CREATE DATABASE sorrel_restaurant OWNER sorrel_app;
 \q
 ```
 
-The Development connection string points to `localhost:5432`, database `sorrel_restaurant`, and role `sorrel_app`. Store the role password outside source control with .NET user secrets, or supply the full connection string with `ConnectionStrings__RestaurantDatabase`.
+The Development connection string points to `localhost:5432`, database `sorrel_restaurant`, and role `sorrel_app`. Store the role password outside source control with .NET user secrets, or supply the full connection string with `ConnectionStrings__RestaurantDatabase`. Reservation dates and times use the restaurant's time zone. Set `Restaurant__TimeZone` to a valid Windows or IANA time-zone ID in deployment; local development defaults to the machine's time zone.
 
 ## Configure and run
+
+Install the EF Core command-line tool once with `dotnet tool install --global dotnet-ef --version 10.0.4`.
 
 From PowerShell in `Resturant Backend\Sorrel.Api`:
 
@@ -33,13 +35,53 @@ From PowerShell in `Resturant Backend\Sorrel.Api`:
 cd "D:\My Projects\Resturant Prototype\Resturant Backend\Sorrel.Api"
 dotnet user-secrets init
 dotnet user-secrets set "Jwt:SigningKey" ([Convert]::ToBase64String([Security.Cryptography.RandomNumberGenerator]::GetBytes(48)))
-dotnet user-secrets set "Admin:Username" "admin"
-dotnet user-secrets set "Admin:Password" "replace-this-with-a-strong-password"
+dotnet user-secrets set "Staff:BootstrapAdminUsername" "admin"
+dotnet user-secrets set "Staff:BootstrapAdminPassword" "replace-this-with-a-unique-password-of-at-least-12-characters"
 dotnet user-secrets set "ConnectionStrings:RestaurantDatabase" "Host=localhost;Port=5432;Database=sorrel_restaurant;Username=sorrel_app;Password=replace-with-the-role-password"
 dotnet run
 ```
 
-The API listens on `http://localhost:5080`. Run the frontend separately from the project root with `npm run dev`; its reservation, menu, and pickup-order flows use that local API URL. For deployment, set the frontend's `VITE_API_BASE_URL` build variable. Do not commit real credentials or signing keys. Set the corresponding environment variables (`Jwt__SigningKey`, `Admin__Username`, and `Admin__Password`) in deployed environments and configure the database connection and `Cors__AllowedOrigins` there as well.
+The API listens on `http://localhost:5080`. Run the frontend separately from `FrontEnd` with `npm run dev`; its reservation, menu, and pickup-order flows use that local API URL. The staff dashboard is linked from the site footer. Each staff member signs in with an individual account; admins can create and disable accounts and assign either the `Admin` or `Staff` role. Passwords use ASP.NET Core's password hasher, repeated failed logins trigger a temporary lockout, and access tokens expire after 15 minutes and remain in browser memory. Admins can manage menu items and staff; both roles can manage reservations and pickup orders. The bootstrap admin is created only when the database has no admin account. The old `Admin:Username` and `Admin:Password` settings remain a one-time bootstrap fallback for existing local setups. Remove bootstrap credentials from deployment after initial account creation. Never commit credentials or signing keys.
+
+Run the backend unit tests from the repository root with:
+
+```powershell
+dotnet test "Resturant Backend\Sorrel.Api.Tests\Sorrel.Api.Tests.csproj"
+```
+
+The API applies EF Core migrations on startup before seeding the menu and bootstrap admin account. To create a schema change, run these commands from the repository root, then review and commit the generated migration:
+
+```powershell
+dotnet ef migrations add AddYourChange `
+  --project "Resturant Backend\Sorrel.Api\Sorrel.Api.csproj" `
+  --startup-project "Resturant Backend\Sorrel.Api\Sorrel.Api.csproj"
+dotnet ef database update `
+  --project "Resturant Backend\Sorrel.Api\Sorrel.Api.csproj" `
+  --startup-project "Resturant Backend\Sorrel.Api\Sorrel.Api.csproj"
+```
+
+Databases created by an earlier version using `EnsureCreated` are recognized when all four expected Sorrel tables are present; the initializer records the initial migration as a baseline without recreating or deleting those tables. Back up existing data before deploying schema changes. A partial legacy schema stops startup and must be reconciled manually.
+
+The test project runs HTTP/API integration, migration compatibility, and concurrency tests against an isolated PostgreSQL schema. Set `SORREL_TEST_CONNECTION_STRING` to a PostgreSQL connection that can create and drop schemas, then run:
+
+```powershell
+$entry = dotnet user-secrets list --project "Resturant Backend\Sorrel.Api\Sorrel.Api.csproj" |
+  Where-Object { $_ -like "ConnectionStrings:RestaurantDatabase = *" }
+if (-not $entry) { throw "Configure the PostgreSQL connection string first." }
+$env:SORREL_TEST_CONNECTION_STRING = $entry -replace "^ConnectionStrings:RestaurantDatabase = ", ""
+dotnet test "Resturant Backend\Sorrel.Api.Tests\Sorrel.Api.Tests.csproj" --configuration Release
+Remove-Item Env:SORREL_TEST_CONNECTION_STRING
+```
+
+The integration suite was exercised against the local PostgreSQL 18 server; it creates and drops uniquely named schemas and does not alter the application's normal database.
+
+Browser tests run against a local Vite server with stubbed API responses:
+
+```powershell
+Set-Location "D:\My Projects\Resturant Prototype\FrontEnd"
+npx playwright install chromium
+npm run test:e2e
+```
 
 ## Query workspace in pgAdmin
 
@@ -60,11 +102,21 @@ Public endpoints:
 Admin endpoints require a bearer token from `POST /api/admin/auth/token`:
 
 - `GET`, `POST`, `PUT`, and `DELETE /api/admin/menu`
+- `GET`, `POST`, and `PATCH /api/admin/accounts` (Admin role only; PATCH targets `/api/admin/accounts/{id}`)
 - `GET /api/admin/reservations?from=YYYY-MM-DD&to=YYYY-MM-DD`
 - `PATCH /api/admin/reservations/{id}/status`
 - `GET /api/admin/orders`
 - `PATCH /api/admin/orders/{id}/status`
+- `GET /health/live` and `/health/ready`
 
 Menu categories are `start`, `fire`, and `end`; dietary tags are `V`, `VG`, `GF`, and `N`. Reservation requests are capacity-checked against a 40-seat room. Pickup order totals are calculated from current menu prices on the server; no payment is collected.
 
-The API creates the initial database schema on startup for local prototyping. Before production, replace `EnsureCreated` with reviewed EF Core migrations and configure HTTPS, production credentials, allowed origins, backups, and operational monitoring.
+## Docker deployment and operations
+
+1. Point the restaurant domain DNS records at the server and allow inbound TCP ports 80 and 443 (UDP 443 is optional for HTTP/3).
+2. Copy `.env.example` to `.env`; replace the domain, database password, JWT signing key, bootstrap admin credentials, and restaurant IANA time-zone ID. Generate database and signing keys with `[Convert]::ToBase64String([Security.Cryptography.RandomNumberGenerator]::GetBytes(48))`. Keep `.env` private; it is ignored by Git.
+3. Install Docker Engine and the Docker Compose plugin. Run `docker compose up --build --detach`. Caddy obtains and renews HTTPS certificates. Only the HTTPS proxy publishes host ports; PostgreSQL and the API stay on a private Docker network.
+4. Check `https://<SORREL_DOMAIN>/health/ready`. `/health/live` checks the API process; `/health/ready` checks PostgreSQL and pending migrations.
+5. Schedule `pwsh -File scripts/backup.ps1` daily. The script creates and verifies a custom-format dump in `backups/` and retains 14 days locally. Copy backups off-host and periodically perform a restore drill.
+
+CI runs PostgreSQL-backed API/concurrency/migration tests, browser tests, Release builds, frontend builds, container builds, and Compose validation on pushes and pull requests. After CI passes, push a `vX.Y.Z` tag to publish API, frontend, and PostgreSQL-backup images to GHCR. Make the packages public or log the deployment host into GHCR. Set `SORREL_IMAGE_TAG` in `.env` to the release tag, take a database backup, then deploy with `docker compose pull` and `docker compose up --detach`. Review migrations before production deployment and run one API replica at a time because the application applies migrations on startup.

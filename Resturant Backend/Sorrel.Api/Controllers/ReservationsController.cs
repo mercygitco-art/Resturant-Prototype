@@ -1,6 +1,7 @@
 using System.Globalization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 using Sorrel.Api.Contracts;
 using Sorrel.Api.Data;
 using Sorrel.Api.Models;
@@ -10,7 +11,9 @@ namespace Sorrel.Api.Controllers;
 
 [ApiController]
 [Route("api/reservations")]
-public sealed class ReservationsController(RestaurantDbContext db) : ControllerBase
+public sealed class ReservationsController(
+    RestaurantDbContext db,
+    TimeZoneInfo restaurantTimeZone) : ControllerBase
 {
     [HttpGet("availability")]
     public async Task<ActionResult<IReadOnlyList<AvailabilitySlotResponse>>> GetAvailability(
@@ -27,23 +30,26 @@ public sealed class ReservationsController(RestaurantDbContext db) : ControllerB
             });
         }
 
-        if (date < DateOnly.FromDateTime(DateTime.UtcNow))
+        var now = TimeZoneInfo.ConvertTime(DateTimeOffset.UtcNow, restaurantTimeZone);
+        var today = DateOnly.FromDateTime(now.DateTime);
+        if (date < today)
         {
             return BadRequest(new ProblemDetails { Title = "Date must be today or later.", Status = 400 });
         }
 
-        var times = RestaurantRules.ReservationTimes(date);
-        var reservedSeats = await db.Reservations
+        TimeOnly? currentTime = date == today ? TimeOnly.FromDateTime(now.DateTime) : null;
+        var times = RestaurantRules.ReservationTimes(date, currentTime);
+        var reservations = await db.Reservations
             .AsNoTracking()
             .Where(reservation => reservation.Date == date && reservation.Status != "cancelled")
-            .GroupBy(reservation => reservation.Time)
-            .Select(group => new { Time = group.Key, Seats = group.Sum(reservation => reservation.Guests) })
-            .ToDictionaryAsync(item => item.Time, item => item.Seats, cancellationToken);
+            .Select(reservation => new ReservationSeatUsage(reservation.Time, reservation.Guests))
+            .ToListAsync(cancellationToken);
 
-        return Ok(times.Select(time => new AvailabilitySlotResponse(
-            FormatTime(time),
-            !reservedSeats.TryGetValue(time, out var seats)
-                || seats + guests <= RestaurantRules.SeatCapacity)).ToList());
+        return Ok(times
+            .Select(time => new AvailabilitySlotResponse(
+                FormatTime(time),
+                RestaurantRules.CanAccommodate(reservations, time, guests)))
+            .ToList());
     }
 
     [HttpPost]
@@ -56,7 +62,9 @@ public sealed class ReservationsController(RestaurantDbContext db) : ControllerB
             return BadRequest(new ProblemDetails { Title = "Name and email are required.", Status = 400 });
         }
 
-        if (request.Date < DateOnly.FromDateTime(DateTime.UtcNow))
+        var now = TimeZoneInfo.ConvertTime(DateTimeOffset.UtcNow, restaurantTimeZone);
+        var today = DateOnly.FromDateTime(now.DateTime);
+        if (request.Date < today)
         {
             return BadRequest(new ProblemDetails { Title = "Date must be today or later.", Status = 400 });
         }
@@ -71,39 +79,96 @@ public sealed class ReservationsController(RestaurantDbContext db) : ControllerB
             });
         }
 
-        await using var transaction = await db.Database.BeginTransactionAsync(
-            System.Data.IsolationLevel.Serializable, cancellationToken);
-
-        var reservedSeats = await db.Reservations
-            .Where(reservation =>
-                reservation.Date == request.Date
-                && reservation.Time == time
-                && reservation.Status != "cancelled")
-            .SumAsync(reservation => (int?)reservation.Guests, cancellationToken) ?? 0;
-
-        if (reservedSeats + request.Guests > RestaurantRules.SeatCapacity)
+        if (request.Date == today && time <= TimeOnly.FromDateTime(now.DateTime))
         {
-            await transaction.RollbackAsync(cancellationToken);
-            return Conflict(new ProblemDetails
+            return BadRequest(new ProblemDetails
             {
-                Title = "That time is fully booked. Please choose another time.",
-                Status = StatusCodes.Status409Conflict
+                Title = "Choose a reservation time that has not passed.",
+                Status = 400
             });
         }
 
-        var reservation = new Reservation
+        for (var attempt = 0; attempt < 3; attempt++)
         {
-            Name = request.Name.Trim(),
-            Email = request.Email.Trim(),
-            Date = request.Date,
-            Time = time,
-            Guests = request.Guests
-        };
+            var retry = false;
+            await using (var transaction = await db.Database.BeginTransactionAsync(
+                System.Data.IsolationLevel.Serializable, cancellationToken))
+            {
+                var reservations = await db.Reservations
+                    .AsNoTracking()
+                    .Where(reservation =>
+                        reservation.Date == request.Date
+                        && reservation.Status != "cancelled")
+                    .Select(reservation =>
+                        new ReservationSeatUsage(reservation.Time, reservation.Guests))
+                    .ToListAsync(cancellationToken);
 
-        db.Reservations.Add(reservation);
-        await db.SaveChangesAsync(cancellationToken);
-        await transaction.CommitAsync(cancellationToken);
-        return StatusCode(StatusCodes.Status201Created, ReservationResponse.From(reservation));
+                if (!RestaurantRules.CanAccommodate(reservations, time, request.Guests))
+                {
+                    await transaction.RollbackAsync(cancellationToken);
+                    return CapacityConflict();
+                }
+
+                var reservation = new Reservation
+                {
+                    Name = request.Name.Trim(),
+                    Email = request.Email.Trim(),
+                    Date = request.Date,
+                    Time = time,
+                    Guests = request.Guests
+                };
+
+                db.Reservations.Add(reservation);
+                try
+                {
+                    await db.SaveChangesAsync(cancellationToken);
+                    await transaction.CommitAsync(cancellationToken);
+                    return StatusCode(
+                        StatusCodes.Status201Created,
+                        ReservationResponse.From(reservation));
+                }
+                catch (Exception exception) when (IsRetryableTransactionFailure(exception))
+                {
+                    db.ChangeTracker.Clear();
+                    if (attempt == 2)
+                    {
+                        return CapacityConflict();
+                    }
+
+                    retry = true;
+                }
+            }
+
+            if (!retry)
+            {
+                break;
+            }
+        }
+
+        return CapacityConflict();
+    }
+
+    private ConflictObjectResult CapacityConflict() => Conflict(new ProblemDetails
+    {
+        Title = "That time is fully booked or busy. Please choose another time.",
+        Status = StatusCodes.Status409Conflict
+    });
+
+    private static bool IsRetryableTransactionFailure(Exception exception)
+    {
+        for (Exception? cause = exception; cause is not null; cause = cause.InnerException)
+        {
+            if (cause is PostgresException
+                {
+                    SqlState: PostgresErrorCodes.SerializationFailure
+                        or PostgresErrorCodes.DeadlockDetected
+                })
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private static string FormatTime(TimeOnly time) =>

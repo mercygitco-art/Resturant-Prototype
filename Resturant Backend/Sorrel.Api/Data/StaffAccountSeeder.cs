@@ -1,0 +1,48 @@
+using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
+using Sorrel.Api.Models;
+
+namespace Sorrel.Api.Data;
+
+public sealed class StaffAccountSeeder(
+    RestaurantDbContext db,
+    IConfiguration configuration)
+{
+    private static readonly PasswordHasher<StaffAccount> PasswordHasher = new();
+
+    public async Task SeedAsync(CancellationToken cancellationToken = default)
+    {
+        if (await db.StaffAccounts.AnyAsync(
+                account => account.Role == "Admin",
+                cancellationToken))
+        {
+            return;
+        }
+
+        var username = configuration["Staff:BootstrapAdminUsername"]
+            ?? configuration["Admin:Username"];
+        var password = configuration["Staff:BootstrapAdminPassword"]
+            ?? configuration["Admin:Password"];
+        if (string.IsNullOrWhiteSpace(username) || string.IsNullOrWhiteSpace(password))
+        {
+            throw new InvalidOperationException(
+                "Configure Staff:BootstrapAdminUsername and Staff:BootstrapAdminPassword to create the initial admin account.");
+        }
+
+        if (username.Trim().Length is < 3 or > 100 || password.Length < 12)
+        {
+            throw new InvalidOperationException(
+                "The bootstrap admin username must be 3–100 characters and its password at least 12 characters.");
+        }
+
+        var account = new StaffAccount
+        {
+            Username = username.Trim(),
+            NormalizedUsername = username.Trim().ToUpperInvariant(),
+            Role = "Admin"
+        };
+        account.PasswordHash = PasswordHasher.HashPassword(account, password);
+        db.StaffAccounts.Add(account);
+        await db.SaveChangesAsync(cancellationToken);
+    }
+}

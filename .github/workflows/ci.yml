@@ -1,0 +1,103 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_DB: sorrel_test
+          POSTGRES_USER: sorrel_test
+          POSTGRES_PASSWORD: integration-password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U sorrel_test -d sorrel_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      SORREL_TEST_CONNECTION_STRING: Host=localhost;Port=5432;Database=sorrel_test;Username=sorrel_test;Password=integration-password
+      SORREL_DOMAIN: restaurant.example.com
+      POSTGRES_DB: sorrel_restaurant
+      POSTGRES_USER: sorrel_app
+      POSTGRES_PASSWORD: integration-database-password
+      JWT_SIGNING_KEY: integration-signing-key-for-compose-validation-only
+      BOOTSTRAP_ADMIN_USERNAME: ci-admin
+      BOOTSTRAP_ADMIN_PASSWORD: integration-bootstrap-password-only
+      RESTAURANT_TIME_ZONE: America/New_York
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: FrontEnd/package-lock.json
+      - name: Test PostgreSQL API integration and unit tests
+        run: dotnet test "Resturant Backend/Sorrel.Api.Tests/Sorrel.Api.Tests.csproj" --configuration Release
+      - name: Build API
+        run: dotnet build "Resturant Backend/Sorrel.Api/Sorrel.Api.csproj" --configuration Release --no-restore
+      - name: Install frontend dependencies
+        working-directory: FrontEnd
+        run: npm ci
+      - name: Build frontend
+        working-directory: FrontEnd
+        run: npm run build
+      - name: Install Chromium for browser tests
+        working-directory: FrontEnd
+        run: npx playwright install --with-deps chromium
+      - name: Run browser end-to-end tests
+        working-directory: FrontEnd
+        run: npm run test:e2e
+      - name: Set image names
+        run: |
+          echo "IMAGE_PREFIX=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_ENV"
+          if [[ "$GITHUB_REF_TYPE" == "tag" ]]; then
+            echo "IMAGE_TAG=${GITHUB_REF_NAME,,}" >> "$GITHUB_ENV"
+          else
+            echo "IMAGE_TAG=ci-${GITHUB_SHA::12}" >> "$GITHUB_ENV"
+          fi
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+      - name: Log in to GitHub Container Registry
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Publish API image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: deploy/Api.Dockerfile
+          push: ${{ startsWith(github.ref, 'refs/tags/v') }}
+          tags: ${{ env.IMAGE_PREFIX }}/sorrel-api:${{ env.IMAGE_TAG }}
+      - name: Publish HTTPS frontend image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: deploy/Caddy.Dockerfile
+          push: ${{ startsWith(github.ref, 'refs/tags/v') }}
+          tags: ${{ env.IMAGE_PREFIX }}/sorrel-web:${{ env.IMAGE_TAG }}
+          build-args: VITE_API_BASE_URL=
+      - name: Publish PostgreSQL backup image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: deploy/Postgres.Dockerfile
+          push: ${{ startsWith(github.ref, 'refs/tags/v') }}
+          tags: ${{ env.IMAGE_PREFIX }}/sorrel-postgres:${{ env.IMAGE_TAG }}
+      - name: Validate Docker Compose configuration
+        run: docker compose config --quiet

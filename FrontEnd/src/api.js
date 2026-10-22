@@ -1,5 +1,6 @@
 const apiBaseUrl =
-  import.meta.env.VITE_API_BASE_URL || "http://localhost:5080";
+  import.meta.env.VITE_API_BASE_URL ??
+  (import.meta.env.PROD ? "" : "http://localhost:5080");
 
 export async function apiRequest(path, options = {}) {
   const response = await fetch(`${apiBaseUrl}${path}`, {
@@ -22,7 +23,9 @@ export async function apiRequest(path, options = {}) {
   if (!response.ok) {
     const message =
       result && typeof result === "object" ? result.title : result;
-    throw new Error(message || `Request failed (${response.status}).`);
+    const error = new Error(message || `Request failed (${response.status}).`);
+    error.status = response.status;
+    throw error;
   }
 
   return result;

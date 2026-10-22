@@ -10,6 +10,7 @@ public sealed class RestaurantDbContext(DbContextOptions<RestaurantDbContext> op
     public DbSet<Reservation> Reservations => Set<Reservation>();
     public DbSet<PickupOrder> PickupOrders => Set<PickupOrder>();
     public DbSet<PickupOrderItem> PickupOrderItems => Set<PickupOrderItem>();
+    public DbSet<StaffAccount> StaffAccounts => Set<StaffAccount>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -44,6 +45,15 @@ public sealed class RestaurantDbContext(DbContextOptions<RestaurantDbContext> op
         {
             entity.Property(item => item.Name).HasMaxLength(120).IsRequired();
             entity.Property(item => item.UnitPrice).HasPrecision(10, 2);
+        });
+
+        modelBuilder.Entity<StaffAccount>(entity =>
+        {
+            entity.Property(account => account.Username).HasMaxLength(100).IsRequired();
+            entity.Property(account => account.NormalizedUsername).HasMaxLength(100).IsRequired();
+            entity.Property(account => account.PasswordHash).HasMaxLength(500).IsRequired();
+            entity.Property(account => account.Role).HasMaxLength(20).IsRequired();
+            entity.HasIndex(account => account.NormalizedUsername).IsUnique();
         });
     }
 }

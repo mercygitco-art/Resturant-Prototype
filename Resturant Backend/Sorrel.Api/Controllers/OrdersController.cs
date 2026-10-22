@@ -83,7 +83,7 @@ public sealed class OrdersController(RestaurantDbContext db) : ControllerBase
                 };
             }).ToList()
         };
-        order.Total = order.Items.Sum(item => item.UnitPrice * item.Quantity);
+        order.Total = PickupOrderPricing.CalculateTotal(order.Items);
 
         db.PickupOrders.Add(order);
         await db.SaveChangesAsync(cancellationToken);

@@ -7,9 +7,14 @@ namespace Sorrel.Api.Services;
 
 public sealed class TokenService(IConfiguration configuration)
 {
-    public (string Token, DateTime ExpiresAtUtc) CreateAdminToken(string username)
+    public const int TokenLifetimeMinutes = 15;
+
+    public (string Token, DateTime ExpiresAtUtc) CreateStaffToken(
+        Guid accountId,
+        string username,
+        string role)
     {
-        var expiresAtUtc = DateTime.UtcNow.AddMinutes(45);
+        var expiresAtUtc = DateTime.UtcNow.AddMinutes(TokenLifetimeMinutes);
         var key = new SymmetricSecurityKey(
             Encoding.UTF8.GetBytes(configuration["Jwt:SigningKey"]!));
         var credentials = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
@@ -19,7 +24,8 @@ public sealed class TokenService(IConfiguration configuration)
             claims:
             [
                 new Claim(ClaimTypes.Name, username),
-                new Claim(ClaimTypes.Role, "Admin")
+                new Claim(ClaimTypes.NameIdentifier, accountId.ToString()),
+                new Claim(ClaimTypes.Role, role)
             ],
             expires: expiresAtUtc,
             signingCredentials: credentials);

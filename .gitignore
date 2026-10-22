@@ -1,5 +1,9 @@
 node_modules/
 dist/
-backend/**/bin/
-backend/**/obj/
-backend/**/.vs/
+**/bin/
+**/obj/
+**/.vs/
+.env
+backups/
+FrontEnd/test-results/
+FrontEnd/playwright-report/
