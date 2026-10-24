@@ -20,7 +20,11 @@ public sealed class PostgresApiFixture : IAsyncLifetime
     private ApiFactory? _factory;
     private readonly Dictionary<string, string?> _previousEnvironment = [];
 
-    public HttpClient Client { get; private set; } = null!;
+    private HttpClient? _client;
+
+    public HttpClient Client =>
+        _client ?? throw new InvalidOperationException(
+            "The PostgreSQL test client has not been initialized.");
     public NpgsqlConnectionStringBuilder ConnectionString { get; private set; } = null!;
 
     public async Task InitializeAsync()
@@ -54,7 +58,7 @@ public sealed class PostgresApiFixture : IAsyncLifetime
         try
         {
             _factory = new ApiFactory();
-            Client = _factory.CreateClient();
+            _client = _factory.CreateClient();
             using var response = await Client.GetAsync("/health/ready");
             response.EnsureSuccessStatusCode();
         }
@@ -143,7 +147,7 @@ public sealed class PostgresApiFixture : IAsyncLifetime
 
     public async Task DisposeAsync()
     {
-        Client.Dispose();
+        _client?.Dispose();
         if (_factory is not null)
         {
             await _factory.DisposeAsync();

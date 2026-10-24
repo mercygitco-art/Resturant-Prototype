@@ -49,6 +49,14 @@ Run the backend unit tests from the repository root with:
 dotnet test "Resturant Backend\Sorrel.Api.Tests\Sorrel.Api.Tests.csproj"
 ```
 
+For a complete local verification run, start Docker Desktop with its Linux engine enabled, then run this from the repository root:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\verify.ps1
+```
+
+The script starts a disposable PostgreSQL 18 container on a random local port, runs the PostgreSQL-backed API and unit tests, builds the frontend, installs Chromium if needed, and runs the browser tests against isolated schemas. It then builds and starts the full Compose stack with generated credentials, a temporary network, and HTTPS bound to loopback-only random ports, and checks the readiness endpoint through Caddy. Both temporary stacks and their data volumes are removed, and pre-existing process environment values are restored, even if a check fails. It does not use or modify your development or deployment database or `.env` file. Docker Desktop must be running.
+
 The API applies EF Core migrations on startup before seeding the menu and bootstrap admin account. To create a schema change, run these commands from the repository root, then review and commit the generated migration:
 
 ```powershell
