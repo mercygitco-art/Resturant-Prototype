@@ -7,17 +7,16 @@ using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.IdentityModel.Tokens;
+using Npgsql;
 using Sorrel.Api.Data;
 using Sorrel.Api.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
-var signingKey = builder.Configuration["Jwt:SigningKey"];
-if (string.IsNullOrWhiteSpace(signingKey) || Encoding.UTF8.GetByteCount(signingKey) < 32)
-{
-    throw new InvalidOperationException(
-        "Configure Jwt:SigningKey with at least 32 bytes using user-secrets or the Jwt__SigningKey environment variable.");
-}
+var signingKey = SecretConfiguration.Require(
+    builder.Configuration["Jwt:SigningKey"],
+    "Jwt:SigningKey",
+    32);
 
 var connectionString = builder.Configuration.GetConnectionString("RestaurantDatabase");
 if (string.IsNullOrWhiteSpace(connectionString))
@@ -25,6 +24,11 @@ if (string.IsNullOrWhiteSpace(connectionString))
     throw new InvalidOperationException(
         "Configure ConnectionStrings:RestaurantDatabase or the ConnectionStrings__RestaurantDatabase environment variable.");
 }
+var databaseConnection = new NpgsqlConnectionStringBuilder(connectionString);
+SecretConfiguration.Require(
+    databaseConnection.Password,
+    "ConnectionStrings:RestaurantDatabase password",
+    16);
 
 var restaurantTimeZoneId = builder.Configuration["Restaurant:TimeZone"];
 var restaurantTimeZone = string.IsNullOrWhiteSpace(restaurantTimeZoneId)

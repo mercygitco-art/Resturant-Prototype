@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Sorrel.Api.Models;
+using Sorrel.Api.Services;
 
 namespace Sorrel.Api.Data;
 
@@ -29,11 +30,12 @@ public sealed class StaffAccountSeeder(
                 "Configure Staff:BootstrapAdminUsername and Staff:BootstrapAdminPassword to create the initial admin account.");
         }
 
-        if (username.Trim().Length is < 3 or > 100 || password.Length < 12)
+        if (username.Trim().Length is < 3 or > 100)
         {
             throw new InvalidOperationException(
-                "The bootstrap admin username must be 3–100 characters and its password at least 12 characters.");
+                "The bootstrap admin username must be 3–100 characters.");
         }
+        password = SecretConfiguration.Require(password, "Staff:BootstrapAdminPassword", 12);
 
         var account = new StaffAccount
         {
