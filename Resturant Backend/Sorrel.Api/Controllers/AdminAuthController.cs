@@ -9,6 +9,7 @@ using Sorrel.Api.Services;
 
 namespace Sorrel.Api.Controllers;
 
+// Exchanges staff credentials for a short-lived JWT consumed by the authenticated admin endpoints.
 [ApiController]
 [Route("api/admin/auth")]
 public sealed class AdminAuthController(
@@ -23,6 +24,7 @@ public sealed class AdminAuthController(
         AdminLoginRequest request,
         CancellationToken cancellationToken)
     {
+        // Apply lockout and password-hash verification before issuing a role-bearing token.
         var normalizedUsername = request.Username.Trim().ToUpperInvariant();
         var account = await db.StaffAccounts.SingleOrDefaultAsync(
             candidate => candidate.NormalizedUsername == normalizedUsername,

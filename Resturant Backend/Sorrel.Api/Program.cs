@@ -13,6 +13,7 @@ using Sorrel.Api.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
+// Validate deployment secrets before registering the API or opening PostgreSQL connections.
 var signingKey = SecretConfiguration.Require(
     builder.Configuration["Jwt:SigningKey"],
     "Jwt:SigningKey",
@@ -35,6 +36,7 @@ var restaurantTimeZone = string.IsNullOrWhiteSpace(restaurantTimeZoneId)
     ? TimeZoneInfo.Local
     : TimeZoneInfo.FindSystemTimeZoneById(restaurantTimeZoneId);
 
+// Register the database, application services, health checks, and authentication used by controllers.
 builder.Services.AddControllers();
 builder.Services.AddOpenApi();
 builder.Services.AddDbContext<RestaurantDbContext>(options =>
@@ -67,6 +69,7 @@ builder.Services
         };
         options.Events = new JwtBearerEvents
         {
+            // Recheck each token against the database so disabled accounts and changed roles take effect immediately.
             OnTokenValidated = async context =>
             {
                 var subject = context.Principal?.FindFirstValue(ClaimTypes.NameIdentifier);
@@ -109,6 +112,7 @@ builder.Services.AddCors(options =>
     options.AddPolicy("Frontend", policy =>
         policy.WithOrigins(allowedOrigins).AllowAnyHeader().AllowAnyMethod()));
 
+// Throttle repeated staff login attempts by client IP; account lockout is enforced in AdminAuthController too.
 builder.Services.AddRateLimiter(options =>
 {
     options.AddPolicy("admin-login", context =>
@@ -124,6 +128,7 @@ builder.Services.AddRateLimiter(options =>
 
 var app = builder.Build();
 
+// OpenAPI is intentionally available only in development; production traffic is handled behind Caddy.
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
@@ -131,6 +136,7 @@ if (app.Environment.IsDevelopment())
 
 await using (var scope = app.Services.CreateAsyncScope())
 {
+    // Prepare the relational schema and seed the initial menu/admin before accepting requests.
     if (builder.Configuration.GetValue("Database:ApplyMigrationsOnStartup", true))
     {
         await scope.ServiceProvider
@@ -143,6 +149,7 @@ await using (var scope = app.Services.CreateAsyncScope())
 
 if (builder.Configuration.GetValue("ForwardedHeaders:Enabled", false))
 {
+    // Trust forwarded client/protocol headers only from the explicitly configured reverse proxy.
     var knownProxy = builder.Configuration["ForwardedHeaders:KnownProxy"];
     if (!IPAddress.TryParse(knownProxy, out var proxyAddress))
     {
@@ -164,6 +171,7 @@ app.UseCors("Frontend");
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();
+// Liveness only checks the process; readiness additionally checks PostgreSQL and pending migrations.
 app.MapHealthChecks("/health/live", new()
 {
     Predicate = _ => false

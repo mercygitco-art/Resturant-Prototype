@@ -1,3 +1,4 @@
+// Enhances IDs/classes rendered by IntroSection and SiteChrome; returns cleanup for App's effect teardown.
 export function initializeSiteAnimations() {
   const gsap = window.gsap;
   const ScrollTrigger = window.ScrollTrigger;
@@ -25,6 +26,7 @@ export function initializeSiteAnimations() {
   let tickerCallback;
 
   if (lenis) {
+    // Keep GSAP scroll triggers synchronized with Lenis's optional smooth-scroll loop.
     lenis.on("scroll", ScrollTrigger.update);
     tickerCallback = (time) => lenis.raf(time * 1000);
     gsap.ticker.add(tickerCallback);
@@ -53,6 +55,7 @@ export function initializeSiteAnimations() {
     gsap.set([top, bottom], { clipPath: "inset(0% 0% 0% 0%)" });
     gsap.set(lines, { yPercent: 0, opacity: 1 });
   } else {
+    // The opening-scene elements are authored in IntroSection and animated as one scroll-driven timeline.
     gsap.set(lines, { yPercent: 115, opacity: 0 });
     gsap.set(finale, { autoAlpha: 0 });
     gsap.set(left, { xPercent: -18, opacity: 0 });

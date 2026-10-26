@@ -13,7 +13,9 @@ const dietaryOptions = ["V", "VG", "GF", "N"];
 const orderStatuses = ["pending", "accepted", "ready", "completed", "cancelled"];
 const reservationStatuses = ["pending", "confirmed", "cancelled"];
 
+// Staff console: coordinates login/session state and calls the protected /api/admin endpoints.
 export function AdminDashboard() {
+  // The token is kept in memory only; user and list state is cleared on sign-out or authorization failure.
   const [credentials, setCredentials] = useState({ username: "", password: "" });
   const [token, setToken] = useState("");
   const [identity, setIdentity] = useState(null);
@@ -34,6 +36,7 @@ export function AdminDashboard() {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
 
+  // Adds the bearer token to staff requests and returns the UI to sign-in if the API rejects it.
   const authorizedRequest = useCallback(
     async (path, options = {}) => {
       try {
@@ -56,6 +59,7 @@ export function AdminDashboard() {
     [token],
   );
 
+  // Load only the data permitted by the signed-in role; API authorization remains the security boundary.
   const loadDashboard = useCallback(async () => {
     if (!token) return;
     setLoading(true);
@@ -87,6 +91,7 @@ export function AdminDashboard() {
     if (token) loadDashboard();
   }, [loadDashboard, token]);
 
+  // Exchange credentials for the API-issued JWT and use its role to choose the first visible tool.
   async function signIn(event) {
     event.preventDefault();
     setError("");
@@ -110,6 +115,7 @@ export function AdminDashboard() {
     }
   }
 
+  // Mirror the JWT expiry locally so the UI clears the session when the server token expires.
   useEffect(() => {
     if (!identity?.expiresAtUtc) return undefined;
     const timeout = window.setTimeout(
@@ -123,6 +129,7 @@ export function AdminDashboard() {
     return () => window.clearTimeout(timeout);
   }, [identity]);
 
+  // Share one form for creating or editing menu items managed by AdminMenuController.
   function beginMenuEdit(item = null) {
     setEditingId(item?.id || null);
     setMenuFormOpen(true);
@@ -142,6 +149,7 @@ export function AdminDashboard() {
     setNotice("");
   }
 
+  // Persist menu changes and refresh the dashboard from the API response.
   async function saveMenuItem(event) {
     event.preventDefault();
     const { price, ...fields } = menuForm;
@@ -163,6 +171,7 @@ export function AdminDashboard() {
     }
   }
 
+  // Reused by reservation and order rows to PATCH their API status endpoints.
   async function updateStatus(path, status, successMessage) {
     try {
       await authorizedRequest(path, {
@@ -176,6 +185,7 @@ export function AdminDashboard() {
     }
   }
 
+  // Soft-remove a menu item through the admin API so historical order snapshots remain intact.
   async function removeMenuItem(item) {
     try {
       await authorizedRequest(`/api/admin/menu/${item.id}`, { method: "DELETE" });
@@ -186,6 +196,7 @@ export function AdminDashboard() {
     }
   }
 
+  // Create individual staff/admin accounts; passwords are sent only to the account API over HTTPS in deployment.
   async function createAccount(event) {
     event.preventDefault();
     try {
@@ -201,6 +212,7 @@ export function AdminDashboard() {
     }
   }
 
+  // Update role or active state through the admin account endpoint.
   async function updateAccount(account, changes) {
     try {
       await authorizedRequest(`/api/admin/accounts/${account.id}`, {
@@ -217,6 +229,7 @@ export function AdminDashboard() {
     }
   }
 
+  // Drop the in-memory token and all staff data when the user signs out.
   function signOut() {
     setToken("");
     setIdentity(null);
@@ -234,6 +247,7 @@ export function AdminDashboard() {
     <section className="sec admin" id="admin">
       <div className="wrap">
         <h2>Staff</h2>
+        {/* Anonymous view: credentials are submitted to AdminAuthController for token issuance. */}
         {!token ? (
           <>
             {notice && <p className="admin-message" role="status">{notice}</p>}
@@ -276,6 +290,7 @@ export function AdminDashboard() {
           </>
         ) : (
           <>
+            {/* Authenticated view: administrators get menu/account tools; staff get service operations only. */}
             <div className="admin-toolbar">
               <div className="admin-tabs" role="group" aria-label="Staff tools">
                 {(identity?.role === "Admin"
@@ -306,6 +321,7 @@ export function AdminDashboard() {
               <p role="status">Loading staff data…</p>
             ) : (
               <>
+                {/* Menu editor calls the admin menu API; prices are later re-read by the public order API. */}
                 {section === "menu" && (
                   identity?.role === "Admin" &&
                   <div className="admin-panel">
@@ -451,6 +467,7 @@ export function AdminDashboard() {
                     </div>
                   </div>
                 )}
+                {/* Account controls are admin-only; passwords are write-only and never returned in account lists. */}
                 {section === "accounts" && identity?.role === "Admin" && (
                   <div className="admin-panel">
                     <div className="admin-heading"><h3>Staff accounts</h3></div>
@@ -541,6 +558,7 @@ export function AdminDashboard() {
                     </div>
                   </div>
                 )}
+                {/* Reservation and order queues come from protected staff APIs and PATCH status changes. */}
                 {section === "reservations" && (
                   <div className="admin-panel">
                     <div className="admin-heading"><h3>Reservations</h3></div>

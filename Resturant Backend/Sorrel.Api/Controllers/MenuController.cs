@@ -5,6 +5,7 @@ using Sorrel.Api.Data;
 
 namespace Sorrel.Api.Controllers;
 
+// Public menu read endpoint consumed by the frontend menu and dish sections.
 [ApiController]
 [Route("api/menu")]
 public sealed class MenuController(RestaurantDbContext db) : ControllerBase

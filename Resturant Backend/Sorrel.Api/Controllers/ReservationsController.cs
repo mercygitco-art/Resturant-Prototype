@@ -9,6 +9,7 @@ using Sorrel.Api.Services;
 
 namespace Sorrel.Api.Controllers;
 
+// Public booking API used by ReservationSection for availability checks and persisted requests.
 [ApiController]
 [Route("api/reservations")]
 public sealed class ReservationsController(
@@ -21,6 +22,7 @@ public sealed class ReservationsController(
         [FromQuery] int guests = 2,
         CancellationToken cancellationToken = default)
     {
+        // Combine restaurant opening rules with persisted bookings to return selectable slots to the browser.
         if (guests is < 1 or > 8)
         {
             return BadRequest(new ProblemDetails
@@ -57,6 +59,7 @@ public sealed class ReservationsController(
         ReservationRequest request,
         CancellationToken cancellationToken)
     {
+        // Revalidate client-selected values and use a serializable transaction to prevent overbooking under concurrency.
         if (string.IsNullOrWhiteSpace(request.Name) || string.IsNullOrWhiteSpace(request.Email))
         {
             return BadRequest(new ProblemDetails { Title = "Name and email are required.", Status = 400 });
@@ -154,6 +157,7 @@ public sealed class ReservationsController(
         Status = StatusCodes.Status409Conflict
     });
 
+    // PostgreSQL may abort concurrent serializable transactions; retry those conflicts before returning capacity busy.
     private static bool IsRetryableTransactionFailure(Exception exception)
     {
         for (Exception? cause = exception; cause is not null; cause = cause.InnerException)

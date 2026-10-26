@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Sorrel.Api.Data;
 
+// Applies EF migrations at startup and safely baselines databases created by the older EnsureCreated flow.
 public sealed class DatabaseMigrationInitializer(RestaurantDbContext db)
 {
     private static readonly HashSet<string> LegacyTables =
@@ -9,6 +10,7 @@ public sealed class DatabaseMigrationInitializer(RestaurantDbContext db)
 
     public async Task MigrateAsync(CancellationToken cancellationToken = default)
     {
+        // Preserve complete legacy tables; stop rather than guessing when only part of the old schema exists.
         var appliedMigrations = await db.Database.GetAppliedMigrationsAsync(cancellationToken);
         var migrations = db.Database.GetMigrations().ToArray();
 

@@ -2,6 +2,7 @@ const apiBaseUrl =
   import.meta.env.VITE_API_BASE_URL ??
   (import.meta.env.PROD ? "" : "http://localhost:5080");
 
+// Shared HTTP boundary for public and staff UI calls; production uses the same-origin Caddy API proxy.
 export async function apiRequest(path, options = {}) {
   const response = await fetch(`${apiBaseUrl}${path}`, {
     ...options,

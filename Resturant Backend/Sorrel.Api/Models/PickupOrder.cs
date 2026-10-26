@@ -1,5 +1,6 @@
 namespace Sorrel.Api.Models;
 
+// An order stores immutable item-name/price snapshots so later menu edits do not change past receipts.
 public sealed class PickupOrder
 {
     public Guid Id { get; set; } = Guid.NewGuid();

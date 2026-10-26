@@ -30,6 +30,7 @@ export function MenuSection({
   onRetry,
   pickupOrder,
 }) {
+  // Filters and menu cards render the same API-backed items that App passes to the dish gallery.
   const [categoryFilter, setCategoryFilter] = useState("all");
   const [dietaryFilters, setDietaryFilters] = useState([]);
   const [customerName, setCustomerName] = useState("");

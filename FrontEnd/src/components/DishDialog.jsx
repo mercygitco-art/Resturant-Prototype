@@ -4,6 +4,7 @@ import { formatPrice, imageForDish } from "../dishCatalog.js";
 export function DishDialog({ dish, onClose, onAdd, orderingAvailable }) {
   const dialogRef = useRef(null);
 
+  // Keep the native modal's open state synchronized with the selected dish in DishExperience.
   useEffect(() => {
     const dialog = dialogRef.current;
     if (!dialog) return;

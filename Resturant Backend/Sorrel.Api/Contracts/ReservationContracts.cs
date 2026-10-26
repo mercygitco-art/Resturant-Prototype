@@ -3,6 +3,7 @@ using Sorrel.Api.Models;
 
 namespace Sorrel.Api.Contracts;
 
+// Request/response JSON shared by public booking and authenticated reservation management endpoints.
 public sealed class ReservationRequest
 {
     [Required, StringLength(120, MinimumLength = 2)]

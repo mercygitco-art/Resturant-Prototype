@@ -3,6 +3,7 @@ using System.Text.RegularExpressions;
 
 namespace Sorrel.Api.Services;
 
+// Shared startup guard for secrets supplied through appsettings, user-secrets, or deployment environment variables.
 public static partial class SecretConfiguration
 {
     [GeneratedRegex(

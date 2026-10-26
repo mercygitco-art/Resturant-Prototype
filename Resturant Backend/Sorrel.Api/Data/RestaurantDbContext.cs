@@ -3,6 +3,7 @@ using Sorrel.Api.Models;
 
 namespace Sorrel.Api.Data;
 
+// EF Core persistence boundary: DbSets and constraints here map API domain entities to PostgreSQL tables.
 public sealed class RestaurantDbContext(DbContextOptions<RestaurantDbContext> options)
     : DbContext(options)
 {
@@ -14,6 +15,7 @@ public sealed class RestaurantDbContext(DbContextOptions<RestaurantDbContext> op
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        // Keep database column limits, precision, relationships, and lookup indexes aligned with API rules.
         modelBuilder.Entity<MenuItem>(entity =>
         {
             entity.Property(item => item.Name).HasMaxLength(120).IsRequired();

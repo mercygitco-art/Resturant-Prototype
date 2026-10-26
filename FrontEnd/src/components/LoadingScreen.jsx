@@ -5,6 +5,7 @@ export function LoadingScreen() {
   const [exiting, setExiting] = useState(false);
 
   useEffect(() => {
+    // Respect reduced-motion preferences and clear both timers when SiteChrome unmounts.
     const reducedMotion = window.matchMedia(
       "(prefers-reduced-motion: reduce)",
     ).matches;

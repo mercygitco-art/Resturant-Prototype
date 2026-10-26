@@ -3,6 +3,7 @@ using Sorrel.Api.Models;
 
 namespace Sorrel.Api.Contracts;
 
+// Request/response JSON shared by public pickup-order submission and the staff order dashboard.
 public sealed class PickupOrderRequest
 {
     [Required, StringLength(120, MinimumLength = 2)]

@@ -15,6 +15,7 @@ export function DishExperience({
   onAdd,
   onOpenCart,
 }) {
+  // This presentation uses the shared API menu and sends add/open actions back to App's pickup-order hook.
   const dishes = sortMenuItems(items);
   const dishesWithImages = dishes.filter((dish) => hasDishImage(dish.name));
   const galleryDishes = dishesWithImages.length > 0 ? dishesWithImages : dishes;

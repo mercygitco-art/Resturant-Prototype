@@ -1,3 +1,4 @@
+// Offline display fallback for App and the dish/menu views; these sample IDs cannot place real orders.
 export const sampleMenu = [
   {
     id: "sample-charred-sourdough",

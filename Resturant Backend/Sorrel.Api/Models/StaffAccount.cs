@@ -1,5 +1,6 @@
 namespace Sorrel.Api.Models;
 
+// Staff identity and password hash persisted for login, role checks, lockout, and account administration.
 public sealed class StaffAccount
 {
     public Guid Id { get; set; } = Guid.NewGuid();

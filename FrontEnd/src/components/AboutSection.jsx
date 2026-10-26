@@ -1,6 +1,7 @@
 import React from "react";
 
 export function AboutSection() {
+  // Static restaurant information; opening hours here are presentation content, not booking availability.
   return (
     <section className="sec" id="about">
       <div className="wrap about">

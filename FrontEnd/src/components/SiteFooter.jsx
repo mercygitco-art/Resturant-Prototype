@@ -1,6 +1,7 @@
 import React from "react";
 
 export function SiteFooter() {
+  // The Staff link scrolls to the AdminDashboard section rendered by App.
   return (
     <footer>
       <div className="wrap">

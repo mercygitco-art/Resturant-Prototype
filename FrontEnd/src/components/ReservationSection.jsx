@@ -8,6 +8,7 @@ function localDateValue(date = new Date()) {
   return `${year}-${month}-${day}`;
 }
 
+// Public booking UI: checks API availability first, then POSTs the selected guest/date/time details.
 export function ReservationSection() {
   const today = localDateValue();
   const [date, setDate] = useState(today);
@@ -36,6 +37,7 @@ export function ReservationSection() {
     setAvailabilityError("");
     setSelectedTime("");
 
+    // Availability is recalculated by the backend when the reservation is submitted, too.
     apiRequest(
       `/api/reservations/availability?date=${encodeURIComponent(date)}&guests=${guests}`,
     )
@@ -73,6 +75,7 @@ export function ReservationSection() {
     setSubmitting(true);
     setMessage("Sending reservation request...");
     try {
+      // The API persists the reservation and returns the canonical time used by the confirmation.
       const createdReservation = await apiRequest("/api/reservations", {
         method: "POST",
         body: JSON.stringify({
@@ -133,6 +136,7 @@ export function ReservationSection() {
       })()
     : "";
 
+  // Confirmation and availability feedback stay local; only the reservation API writes booking data.
   return (
     <section className="sec" id="reserve">
       <div className="wrap">

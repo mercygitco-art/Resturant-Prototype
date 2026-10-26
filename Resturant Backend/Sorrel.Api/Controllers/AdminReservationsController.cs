@@ -6,6 +6,7 @@ using Sorrel.Api.Data;
 
 namespace Sorrel.Api.Controllers;
 
+// Staff-facing reservation list and status updates for bookings created through ReservationsController.
 [ApiController]
 [Authorize(Roles = "Admin,Staff")]
 [Route("api/admin/reservations")]

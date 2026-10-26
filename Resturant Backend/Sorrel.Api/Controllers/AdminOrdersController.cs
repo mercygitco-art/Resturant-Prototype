@@ -6,6 +6,7 @@ using Sorrel.Api.Data;
 
 namespace Sorrel.Api.Controllers;
 
+// Staff-facing order queue; state changes here are reflected in the public ordering workflow.
 [ApiController]
 [Authorize(Roles = "Admin,Staff")]
 [Route("api/admin/orders")]

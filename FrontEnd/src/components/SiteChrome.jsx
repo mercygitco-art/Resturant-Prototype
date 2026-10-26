@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { LoadingScreen } from "./LoadingScreen.jsx";
 
 function getRestaurantStatus() {
+  // This label is calculated in the visitor's browser from the display schedule; it is not an API health check.
   const hours = {
     0: [13, 20],
     2: [18, 22],
@@ -53,6 +54,7 @@ function RestaurantStatus() {
 }
 
 export function SiteChrome() {
+  // Shared navigation links target section IDs in App; LoadingScreen is the page's opening overlay.
   return (
     <>
       <div className="bar" id="bar" />

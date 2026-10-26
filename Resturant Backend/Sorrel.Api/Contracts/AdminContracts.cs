@@ -2,6 +2,7 @@ using System.ComponentModel.DataAnnotations;
 
 namespace Sorrel.Api.Contracts;
 
+// JSON shapes for staff login, account management, and the JWT identity returned to the frontend.
 public sealed class AdminLoginRequest
 {
     [Required, StringLength(100)]

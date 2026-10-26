@@ -1,5 +1,6 @@
 namespace Sorrel.Api.Models;
 
+// Persisted menu row shared by public menu reads, admin edits, and server-side order pricing.
 public sealed class MenuItem
 {
     public Guid Id { get; set; } = Guid.NewGuid();

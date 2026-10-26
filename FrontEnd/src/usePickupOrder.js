@@ -3,6 +3,7 @@ import { apiRequest } from "./api.js";
 
 const storageKey = "sorrel-cart";
 
+// Restores a display-only basket; authoritative menu IDs and prices are checked by the API on submission.
 function readSavedOrder() {
   try {
     const savedOrder = JSON.parse(localStorage.getItem(storageKey) || "{}");
@@ -29,6 +30,7 @@ export function usePickupOrder(items, menuLoading, menuError) {
   const [storageError, setStorageError] = useState(false);
   const [placingOrder, setPlacingOrder] = useState(false);
 
+  // Reconcile saved names/IDs with the live menu before exposing quantities to the ordering UI.
   useEffect(() => {
     if (menuLoading || menuError || items.length === 0) return;
 
@@ -62,6 +64,7 @@ export function usePickupOrder(items, menuLoading, menuError) {
     }
   }, [menuError, menuLoading, orderRestored, quantities]);
 
+  // This hook is shared by the dish gallery and menu cart; the backend recalculates the final total.
   const orderItems = useMemo(
     () =>
       items
@@ -122,6 +125,7 @@ export function usePickupOrder(items, menuLoading, menuError) {
     setPlacingOrder(true);
     setMessage("Sending your pickup order...");
     try {
+      // POST only item IDs and quantities so client-side prices are never trusted for order totals.
       const order = await apiRequest("/api/orders", {
         method: "POST",
         body: JSON.stringify({

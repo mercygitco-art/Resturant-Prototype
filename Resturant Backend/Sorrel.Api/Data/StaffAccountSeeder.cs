@@ -5,6 +5,7 @@ using Sorrel.Api.Services;
 
 namespace Sorrel.Api.Data;
 
+// Creates the first admin from secret configuration only when the database has no admin account.
 public sealed class StaffAccountSeeder(
     RestaurantDbContext db,
     IConfiguration configuration)
@@ -20,6 +21,7 @@ public sealed class StaffAccountSeeder(
             return;
         }
 
+        // Admin:Username/Password remain supported as a one-time compatibility fallback for older installations.
         var username = configuration["Staff:BootstrapAdminUsername"]
             ?? configuration["Admin:Username"];
         var password = configuration["Staff:BootstrapAdminPassword"]

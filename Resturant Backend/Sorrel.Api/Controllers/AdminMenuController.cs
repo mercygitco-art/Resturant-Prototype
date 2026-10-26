@@ -8,6 +8,7 @@ using Sorrel.Api.Models;
 
 namespace Sorrel.Api.Controllers;
 
+// Admin-only CRUD for the menu records served publicly by MenuController and used to price pickup orders.
 [ApiController]
 [Authorize(Roles = "Admin")]
 [Route("api/admin/menu")]

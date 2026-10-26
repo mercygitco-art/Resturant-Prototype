@@ -2,6 +2,7 @@ using System.Globalization;
 
 namespace Sorrel.Api.Services;
 
+// Shared reservation/pickup rules used by public API validation and covered by backend unit tests.
 public static class RestaurantRules
 {
     public const int SeatCapacity = 40;
@@ -54,6 +55,7 @@ public static class RestaurantRules
         int requestedGuests,
         int seatCapacity = SeatCapacity)
     {
+        // Check peak occupancy at each overlapping booking start instead of summing sequential parties.
         var requestedEnd = requestedTime.AddHours(2);
         var overlappingReservations = reservations
             .Where(reservation =>

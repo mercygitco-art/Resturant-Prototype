@@ -3,6 +3,7 @@ using Sorrel.Api.Models;
 
 namespace Sorrel.Api.Data;
 
+// Inserts starter menu content only for an empty database; public reads and admin edits use the same DbSet.
 public sealed class MenuSeeder(RestaurantDbContext db)
 {
     public async Task SeedAsync(CancellationToken cancellationToken = default)

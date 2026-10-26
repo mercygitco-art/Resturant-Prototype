@@ -6,6 +6,7 @@ export function AskKitchen({ items }) {
   const [answer, setAnswer] = useState("");
   const [asking, setAsking] = useState(false);
 
+  // Uses the optional host-provided window.claude concierge; recommendations do not call the restaurant API.
   useEffect(() => {
     let cancelled = false;
     const concierge = window.claude;
@@ -49,6 +50,7 @@ export function AskKitchen({ items }) {
     setAsking(true);
     setAnswer("Thinking…");
     try {
+      // The host integration receives the current menu and guest prompt and streams text back into this section.
       await sample(prompt, {
         cache: false,
         onText: (result) => setAnswer(result.text),

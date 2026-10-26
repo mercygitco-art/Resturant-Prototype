@@ -4,6 +4,7 @@ using Sorrel.Api.Data;
 
 namespace Sorrel.Api.Services;
 
+// Feeds /health/ready so Compose/Caddy can wait for PostgreSQL connectivity and completed EF migrations.
 public sealed class RestaurantDatabaseHealthCheck(
     RestaurantDbContext db,
     ILogger<RestaurantDatabaseHealthCheck> logger) : IHealthCheck

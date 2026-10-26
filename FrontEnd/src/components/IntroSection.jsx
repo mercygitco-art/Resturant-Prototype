@@ -1,6 +1,7 @@
 import React from "react";
 
 export function IntroSection() {
+  // The IDs below are animation hooks consumed by initializeSiteAnimations in siteAnimations.js.
   return (
     <>
       <section className="rr-stage" id="rr-stage" aria-label="Sorrel introduction">

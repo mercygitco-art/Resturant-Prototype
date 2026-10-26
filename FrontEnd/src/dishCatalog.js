@@ -4,6 +4,7 @@ const categoryOrder = new Map([
   ["end", 2],
 ]);
 
+// These local assets provide consistent imagery for menu items returned by the API.
 const dishImages = [
   [["sea bream"], "/images/dish-sea-bream.jpg"],
   [["lamb"], "/images/dish-lamb.jpg"],
@@ -22,6 +23,7 @@ export function sortMenuItems(items) {
   });
 }
 
+// Match API menu names to bundled imagery, falling back to the restaurant mark when no photo matches.
 export function imageForDish(name) {
   const normalizedName = name.toLowerCase();
   return (

@@ -25,6 +25,7 @@ function loadExternalScript(source) {
   });
 }
 
+// Composes the page sections and owns menu data shared by the dish, menu, and ordering views.
 export default function App() {
   const [menuItems, setMenuItems] = useState(sampleMenu);
   const [menuLoading, setMenuLoading] = useState(true);
@@ -37,6 +38,7 @@ export default function App() {
     setMenuError("");
 
     try {
+      // The public menu endpoint is the source of truth; sample data is display-only when it is unavailable.
       const items = await apiRequest("/api/menu");
       setMenuItems(items);
     } catch (error) {
@@ -66,6 +68,7 @@ export default function App() {
       "https://cdn.jsdelivr.net/npm/lenis@1.1.14/dist/lenis.min.js",
     ];
 
+    // Optional CDN animation libraries enhance IntroSection/siteAnimations without blocking core page content.
     async function initializeSite() {
       for (const source of animationScripts) {
         try {

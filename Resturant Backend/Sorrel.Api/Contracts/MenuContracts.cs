@@ -4,6 +4,7 @@ using Sorrel.Api.Models;
 
 namespace Sorrel.Api.Contracts;
 
+// Maps database menu entities to public/admin API responses and validates menu writes from the dashboard.
 public sealed record MenuItemResponse(
     Guid Id,
     string Name,

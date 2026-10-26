@@ -5,6 +5,7 @@ using Microsoft.IdentityModel.Tokens;
 
 namespace Sorrel.Api.Services;
 
+// Creates the short-lived staff JWT validated in Program.cs and sent by the frontend admin API helper.
 public sealed class TokenService(IConfiguration configuration)
 {
     public const int TokenLifetimeMinutes = 15;

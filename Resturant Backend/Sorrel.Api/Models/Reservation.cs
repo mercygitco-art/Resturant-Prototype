@@ -1,5 +1,6 @@
 namespace Sorrel.Api.Models;
 
+// Persisted booking record used by public availability checks and the staff reservation queue.
 public sealed class Reservation
 {
     public Guid Id { get; set; } = Guid.NewGuid();

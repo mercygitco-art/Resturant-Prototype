@@ -7,6 +7,7 @@ using Sorrel.Api.Services;
 
 namespace Sorrel.Api.Controllers;
 
+// Public pickup-order API called by the frontend basket when a guest submits an order.
 [ApiController]
 [Route("api/orders")]
 public sealed class OrdersController(RestaurantDbContext db) : ControllerBase
@@ -16,6 +17,7 @@ public sealed class OrdersController(RestaurantDbContext db) : ControllerBase
         PickupOrderRequest request,
         CancellationToken cancellationToken)
     {
+        // Resolve item IDs against the live menu so stored snapshots and totals cannot be chosen by the browser.
         if (request.Items is null || request.Items.Count is < 1 or > 30
             || request.Items.Any(item => item is null || item.Quantity is < 1 or > 20))
         {

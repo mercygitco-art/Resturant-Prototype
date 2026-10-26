@@ -9,6 +9,7 @@ using Sorrel.Api.Models;
 
 namespace Sorrel.Api.Controllers;
 
+// Admin-only staff lifecycle API; hashes credentials before persistence and never returns password hashes.
 [ApiController]
 [Authorize(Roles = "Admin")]
 [Route("api/admin/accounts")]
@@ -33,6 +34,7 @@ public sealed class AdminAccountsController(RestaurantDbContext db) : Controller
         StaffAccountCreateRequest request,
         CancellationToken cancellationToken)
     {
+        // Account creation is restricted to known roles and unique normalized usernames.
         var username = request.Username.Trim();
         if (!Roles.Contains(request.Role, StringComparer.Ordinal))
         {
@@ -73,6 +75,7 @@ public sealed class AdminAccountsController(RestaurantDbContext db) : Controller
         StaffAccountUpdateRequest request,
         CancellationToken cancellationToken)
     {
+        // Protect the last active administrator and invalidate the account's existing role-bound tokens.
         if (!Roles.Contains(request.Role, StringComparer.Ordinal))
         {
             return BadRequest(new ProblemDetails

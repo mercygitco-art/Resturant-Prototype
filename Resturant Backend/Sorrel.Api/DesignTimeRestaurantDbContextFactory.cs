@@ -4,6 +4,7 @@ using Sorrel.Api.Data;
 
 namespace Sorrel.Api;
 
+// Lets dotnet-ef create the same PostgreSQL DbContext at design time without booting the web host.
 public sealed class DesignTimeRestaurantDbContextFactory
     : IDesignTimeDbContextFactory<RestaurantDbContext>
 {
