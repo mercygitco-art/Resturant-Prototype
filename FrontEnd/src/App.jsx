@@ -62,11 +62,13 @@ export default function App() {
     document.title = "Sorrel — Wood-fired kitchen";
     let cancelled = false;
     let cleanupAnimations = () => {};
-    const animationScripts = [
-      "https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js",
-      "https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js",
-      "https://cdn.jsdelivr.net/npm/lenis@1.1.14/dist/lenis.min.js",
-    ];
+    const animationScripts = import.meta.env.VITE_ENABLE_ENHANCED_ANIMATIONS === "true"
+      ? [
+          "https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js",
+          "https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js",
+          "https://cdn.jsdelivr.net/npm/lenis@1.1.14/dist/lenis.min.js",
+        ]
+      : [];
 
     // Optional CDN animation libraries enhance IntroSection/siteAnimations without blocking core page content.
     async function initializeSite() {

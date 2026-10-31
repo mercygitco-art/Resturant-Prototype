@@ -40,6 +40,7 @@ export function initializeSiteAnimations() {
       event.currentTarget.getAttribute("href"),
     );
     if (!target) return;
+    if (!lenis) return;
     event.preventDefault();
     lenis.scrollTo(target);
   };
@@ -90,11 +91,15 @@ export function initializeSiteAnimations() {
     );
   }
 
-  gsap.to("#bar", {
-    scaleX: 1,
-    ease: "none",
-    scrollTrigger: { start: 0, end: "max", scrub: 0.3 },
-  });
+  if (!reducedMotion) {
+    gsap.to("#bar", {
+      scaleX: 1,
+      ease: "none",
+      scrollTrigger: { start: 0, end: "max", scrub: 0.3 },
+    });
+  } else {
+    gsap.set("#bar", { scaleX: 1 });
+  }
 
   gsap.utils.toArray(".sec h2").forEach((heading) => {
     gsap.from(heading, {

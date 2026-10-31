@@ -3,6 +3,7 @@ import { formatPrice, imageForDish } from "../dishCatalog.js";
 
 export function DishDialog({ dish, onClose, onAdd, orderingAvailable }) {
   const dialogRef = useRef(null);
+  const previouslyFocusedRef = useRef(null);
 
   // Keep the native modal's open state synchronized with the selected dish in DishExperience.
   useEffect(() => {
@@ -10,16 +11,25 @@ export function DishDialog({ dish, onClose, onAdd, orderingAvailable }) {
     if (!dialog) return;
 
     if (dish && !dialog.open) {
+      previouslyFocusedRef.current = document.activeElement;
       dialog.showModal();
+      dialog.querySelector(".ghost")?.focus();
     } else if (!dish && dialog.open) {
       dialog.close();
     }
+  }, [dish]);
+
+  useEffect(() => {
+    if (dish || !previouslyFocusedRef.current) return;
+    previouslyFocusedRef.current.focus?.();
+    previouslyFocusedRef.current = null;
   }, [dish]);
 
   return (
     <dialog
       ref={dialogRef}
       aria-labelledby="dlg-t"
+      aria-describedby="dlg-description"
       onClose={onClose}
       onClick={(event) => {
         if (event.target === event.currentTarget) onClose();
@@ -32,7 +42,7 @@ export function DishDialog({ dish, onClose, onAdd, orderingAvailable }) {
           </div>
           <div className="dlg-txt">
             <h3 id="dlg-t">{dish.name}</h3>
-            <p>{formatPrice(dish.price)}</p>
+            <p id="dlg-description">{formatPrice(dish.price)}</p>
             <dl>
               <dt>Description</dt>
               <dd>{dish.description}</dd>
