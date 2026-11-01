@@ -3,7 +3,13 @@ const observabilityEndpoint = import.meta.env.VITE_OBSERVABILITY_ENDPOINT;
 function getAllowedEndpoint() {
   if (!observabilityEndpoint) return null;
 
-  const endpoint = new URL(observabilityEndpoint, window.location.origin);
+  let endpoint;
+  try {
+    endpoint = new URL(observabilityEndpoint, window.location.origin);
+  } catch (error) {
+    console.error("Observability endpoint is not a valid URL.", error);
+    return null;
+  }
   if (endpoint.origin !== window.location.origin) {
     console.error("Observability endpoint must use the current origin.");
     return null;

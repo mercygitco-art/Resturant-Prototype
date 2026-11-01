@@ -1,7 +1,13 @@
 import React, { useEffect, useRef } from "react";
 import { formatPrice, imageForDish } from "../dishCatalog.js";
 
-export function DishDialog({ dish, onClose, onAdd, orderingAvailable }) {
+export function DishDialog({
+  dish,
+  onClose,
+  onAdd,
+  orderingAvailable,
+  returnFocusElement,
+}) {
   const dialogRef = useRef(null);
   const previouslyFocusedRef = useRef(null);
 
@@ -11,18 +17,26 @@ export function DishDialog({ dish, onClose, onAdd, orderingAvailable }) {
     if (!dialog) return;
 
     if (dish && !dialog.open) {
-      previouslyFocusedRef.current = document.activeElement;
+      previouslyFocusedRef.current = returnFocusElement || document.activeElement;
       dialog.showModal();
       dialog.querySelector(".ghost")?.focus();
     } else if (!dish && dialog.open) {
       dialog.close();
     }
-  }, [dish]);
+  }, [dish, returnFocusElement]);
 
   useEffect(() => {
-    if (dish || !previouslyFocusedRef.current) return;
-    previouslyFocusedRef.current.focus?.();
-    previouslyFocusedRef.current = null;
+    if (dish || !previouslyFocusedRef.current) return undefined;
+    const previouslyFocused = previouslyFocusedRef.current;
+    const timeout = window.setTimeout(() => {
+      if (previouslyFocused?.isConnected) {
+        previouslyFocused.focus({ preventScroll: true });
+      }
+      if (previouslyFocusedRef.current === previouslyFocused) {
+        previouslyFocusedRef.current = null;
+      }
+    }, 50);
+    return () => window.clearTimeout(timeout);
   }, [dish]);
 
   return (

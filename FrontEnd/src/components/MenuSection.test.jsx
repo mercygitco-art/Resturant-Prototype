@@ -55,7 +55,7 @@ describe("MenuSection", () => {
     renderMenu();
 
     fireEvent.click(screen.getByRole("button", { name: "From the fire" }));
-    const startCategory = screen.getByText("To start").parentElement;
+    const startCategory = document.querySelector('.col[data-c="start"]');
     expect(within(startCategory).getByText("Beetroot")).toBeVisible();
     expect(startCategory).toHaveClass("dim");
 

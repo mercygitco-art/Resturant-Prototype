@@ -71,11 +71,11 @@ h1,h2,h3,.display{font-family:"Bebas Neue",Impact,sans-serif;font-weight:400;tex
 .gal-head h2{font-size:clamp(3rem,8vw,7.5rem);line-height:.85}
 .gal-head p{margin:0;color:var(--muted);font-size:.9rem}
 .gal-track{display:flex;gap:clamp(1rem,3vw,3rem);padding:0 clamp(1rem,4vw,4rem);width:max-content;will-change:transform}
-.gal-card{width:var(--s);flex:none}
+.gal-card{display:block;width:var(--s);flex:none;padding:0;border:0;background:transparent;color:inherit;text-align:left;font:inherit;cursor:pointer}
 .gal-art{aspect-ratio:1;overflow:hidden;background:radial-gradient(circle at 50% 40%,var(--g),#0b0c0a 78%)}
 .gal-art img{display:block;width:100%;height:100%;object-fit:cover;will-change:transform}
-.gal-card h3{font-size:2rem;line-height:1;margin-top:.8rem}
-.gal-card p{margin:.2rem 0 0;color:var(--muted);font-size:.9rem}
+.gal-card .dish-name{display:block;font-family:"Bebas Neue",Impact,sans-serif;font-size:2rem;line-height:1;margin-top:.8rem;text-transform:uppercase;letter-spacing:-.025em}
+.gal-card .dish-description{display:block;margin:.2rem 0 0;color:var(--muted);font-size:.9rem}
 .gal-card .price{color:var(--acid);font-family:"Bebas Neue",sans-serif;font-size:1.5rem}
 .tabs{display:flex;gap:.5rem;flex-wrap:wrap;margin:-1rem 0 2.5rem}
 .tabs button{background:transparent;color:var(--paper);border:1px solid var(--line);padding:.6rem 1.2rem}

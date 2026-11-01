@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   formatPrice,
   hasDishImage,
@@ -21,6 +21,7 @@ export function DishExperience({
   const galleryDishes = dishesWithImages.length > 0 ? dishesWithImages : dishes;
   const [featuredIndex, setFeaturedIndex] = useState(0);
   const [selectedDish, setSelectedDish] = useState(null);
+  const returnFocusRef = useRef(null);
   const featuredDish = galleryDishes[featuredIndex];
 
   useEffect(() => {
@@ -62,27 +63,24 @@ export function DishExperience({
         ) : (
           <div className="gal-track">
             {galleryDishes.map((dish) => (
-              <article
+              <button
                 className="gal-card"
+                type="button"
                 key={dish.id}
-                tabIndex={0}
-                role="button"
-                aria-label={`View ${dish.name}`}
-                onClick={() => setSelectedDish(dish)}
-                onKeyDown={(event) => {
-                  if (event.key === "Enter" || event.key === " ") {
-                    event.preventDefault();
-                    setSelectedDish(dish);
-                  }
+                onClick={(event) => {
+                  returnFocusRef.current = event.currentTarget;
+                  setSelectedDish(dish);
                 }}
               >
                 <div className="gal-art">
                   <img src={imageForDish(dish.name)} alt="" loading="lazy" />
                 </div>
-                <h3>{dish.name}</h3>
-                <p>{dish.description}</p>
+                <span className="dish-name" role="heading" aria-level="3">
+                  {dish.name}
+                </span>
+                <span className="dish-description">{dish.description}</span>
                 <span className="price">{formatPrice(dish.price)}</span>
-              </article>
+              </button>
             ))}
           </div>
         )}
@@ -140,6 +138,7 @@ export function DishExperience({
 
       <DishDialog
         dish={selectedDish}
+        returnFocusElement={returnFocusRef.current}
         orderingAvailable={orderingAvailable}
         onClose={() => setSelectedDish(null)}
         onAdd={(dish) => {
