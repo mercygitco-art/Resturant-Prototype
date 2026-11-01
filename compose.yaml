@@ -58,6 +58,7 @@ services:
     restart: unless-stopped
     environment:
       SORREL_DOMAIN: ${SORREL_DOMAIN:?Set SORREL_DOMAIN in .env}
+      HTTPS_PORT: ${HTTPS_PORT:-443}
     ports:
       - "${WEB_BIND_ADDRESS:-0.0.0.0}:${HTTP_PORT:-80}:80"
       - "${WEB_BIND_ADDRESS:-0.0.0.0}:${HTTPS_PORT:-443}:443"

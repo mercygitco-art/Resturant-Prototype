@@ -55,7 +55,17 @@ For a complete local verification run, start Docker Desktop with its Linux engin
 powershell -ExecutionPolicy Bypass -File scripts\verify.ps1
 ```
 
-The script starts a disposable PostgreSQL 18 container on a random local port, runs the PostgreSQL-backed API and unit tests, runs frontend Vitest tests, builds the frontend, installs Chromium/Firefox/WebKit if needed, and runs browser tests against isolated schemas in desktop and mobile emulation profiles. It then builds and starts the full Compose stack with generated credentials, a temporary network, and HTTPS bound to loopback-only random ports. It checks readiness/liveness, HTTP-to-HTTPS redirection, and required security headers through Caddy. Both temporary stacks and their data volumes are removed, and pre-existing process environment values are restored, even if a check fails. It does not use or modify your development or deployment database or `.env` file. Docker Desktop must be running.
+The script starts a disposable PostgreSQL 18 container on a random local port, runs the PostgreSQL-backed API and unit tests, runs frontend Vitest tests, builds the frontend, installs Chromium/Firefox/WebKit if needed, and runs browser tests against isolated schemas in desktop and mobile emulation profiles. It then builds and starts the full Compose stack with generated credentials, a temporary network, and HTTPS bound to loopback-only random ports. It checks readiness/liveness, HTTP-to-HTTPS redirection (including the mapped HTTPS port), and required security headers through Caddy. Both temporary stacks and their data volumes are removed, and pre-existing process environment values are restored, even if a check fails. It does not use or modify your development or deployment database or `.env` file. Docker Desktop must be running.
+
+For the local Docker stack configured with `SORREL_DOMAIN=localhost`, open `https://localhost:8443/` (or `http://localhost:8080/`, which redirects there). Do not use HTTP on port 8443 or HTTPS on port 443: those are not the configured local bindings. Caddy creates a local development certificate which browsers do not trust automatically. For a trusted browser connection, copy Caddy's local root CA certificate from the web container and install it in the current user's trusted root certificate store:
+
+```powershell
+docker cp resturantprototype-web-1:/data/caddy/pki/authorities/local/root.crt .\caddy-local-root.crt
+Import-Certificate -FilePath .\caddy-local-root.crt -CertStoreLocation Cert:\CurrentUser\Root
+Remove-Item .\caddy-local-root.crt
+```
+
+Only trust this local CA on your development machine. Production domains should use Caddy's publicly trusted certificates and a real `SORREL_DOMAIN`.
 
 Frontend unit/component tests can also be run independently from `FrontEnd` with `npm test`. Playwright coverage includes Chromium and WebKit desktop/mobile emulation plus a Firefox smoke test; the profiles are not a substitute for testing on physical iOS/Android devices.
 

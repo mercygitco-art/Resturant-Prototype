@@ -1,3 +1,7 @@
+http://{$SORREL_DOMAIN} {
+	redir https://{$SORREL_DOMAIN}:{$HTTPS_PORT}{uri} permanent
+}
+
 {$SORREL_DOMAIN} {
 	encode zstd gzip
 
