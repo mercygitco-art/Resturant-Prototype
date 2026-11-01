@@ -136,8 +136,9 @@ try {
   Push-Location $frontendDirectory
   try {
     Invoke-CheckedCommand "npm" @("ci") "Installing locked frontend dependencies"
+    Invoke-CheckedCommand "npm" @("test") "Running frontend unit and component tests"
     Invoke-CheckedCommand "npm" @("run", "build") "Building the frontend"
-    Invoke-CheckedCommand "npx" @("playwright", "install", "chromium") "Installing Playwright Chromium"
+    Invoke-CheckedCommand "npx" @("playwright", "install", "chromium", "firefox", "webkit") "Installing Playwright browser engines"
     Invoke-CheckedCommand "npm" @("run", "test:e2e") "Running browser end-to-end tests"
   }
   finally {
@@ -193,6 +194,33 @@ try {
         "--silent", "--show-error", "--fail", "--insecure", "--resolve", $resolveHost,
         "--output", "NUL", "--write-out", "Compose HTTPS readiness: HTTP %{http_code}`n", $healthUrl
       ) "Checking deployed HTTPS readiness endpoint"
+
+      $liveUrl = "https://localhost:$($env:HTTPS_PORT)/health/live"
+      Invoke-CheckedCommand "curl.exe" @(
+        "--silent", "--show-error", "--fail", "--insecure", "--resolve", $resolveHost,
+        "--output", "NUL", "--write-out", "Compose HTTPS liveness: HTTP %{http_code}`n", $liveUrl
+      ) "Checking deployed HTTPS liveness endpoint"
+
+      $httpsHeaders = & curl.exe --silent --show-error --insecure --resolve $resolveHost --dump-header - --output NUL "https://localhost:$($env:HTTPS_PORT)/"
+      if ($LASTEXITCODE -ne 0) {
+        throw "Could not read HTTPS response headers from the deployed frontend."
+      }
+      $httpsHeaderText = $httpsHeaders -join "`n"
+      foreach ($header in @(
+        "(?im)^strict-transport-security:",
+        "(?im)^content-security-policy:",
+        "(?im)^x-content-type-options:\s*nosniff"
+      )) {
+        if (-not [regex]::IsMatch($httpsHeaderText, $header)) {
+          throw "The deployed frontend is missing required HTTPS security header matching '$header'."
+        }
+      }
+
+      $httpResolveHost = "localhost:$($env:HTTP_PORT):127.0.0.1"
+      $httpResult = & curl.exe --silent --show-error --resolve $httpResolveHost --output NUL --write-out "%{http_code}|%{redirect_url}" "http://localhost:$($env:HTTP_PORT)/"
+      if ($LASTEXITCODE -ne 0 -or $httpResult -notmatch "^(301|302|307|308)\|https://localhost:$($env:HTTPS_PORT)/") {
+        throw "The deployed HTTP endpoint did not redirect to HTTPS: $httpResult"
+      }
     }
 
     Invoke-CheckedCommand "curl.exe" @(
@@ -210,7 +238,7 @@ try {
     Pop-Location
   }
 
-  Write-Output "Verification passed: PostgreSQL tests, frontend build, browser tests, and isolated Docker Compose deployment."
+  Write-Output "Verification passed: PostgreSQL tests, frontend tests, multi-engine browser tests, HTTPS redirects and headers, and isolated Docker Compose deployment."
 }
 finally {
   if ($containerStarted) {

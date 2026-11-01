@@ -72,6 +72,7 @@ export function initializeClientMonitoring() {
   }
 
   const observe = (type, callback) => {
+    if (typeof PerformanceObserver === "undefined") return;
     if (!PerformanceObserver.supportedEntryTypes?.includes(type)) return;
     const observer = new PerformanceObserver((list) => {
       for (const entry of list.getEntries()) callback(entry);

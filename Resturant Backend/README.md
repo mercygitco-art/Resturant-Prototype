@@ -55,7 +55,11 @@ For a complete local verification run, start Docker Desktop with its Linux engin
 powershell -ExecutionPolicy Bypass -File scripts\verify.ps1
 ```
 
-The script starts a disposable PostgreSQL 18 container on a random local port, runs the PostgreSQL-backed API and unit tests, builds the frontend, installs Chromium if needed, and runs the browser tests against isolated schemas. It then builds and starts the full Compose stack with generated credentials, a temporary network, and HTTPS bound to loopback-only random ports, and checks the readiness endpoint through Caddy. Both temporary stacks and their data volumes are removed, and pre-existing process environment values are restored, even if a check fails. It does not use or modify your development or deployment database or `.env` file. Docker Desktop must be running.
+The script starts a disposable PostgreSQL 18 container on a random local port, runs the PostgreSQL-backed API and unit tests, runs frontend Vitest tests, builds the frontend, installs Chromium/Firefox/WebKit if needed, and runs browser tests against isolated schemas in desktop and mobile emulation profiles. It then builds and starts the full Compose stack with generated credentials, a temporary network, and HTTPS bound to loopback-only random ports. It checks readiness/liveness, HTTP-to-HTTPS redirection, and required security headers through Caddy. Both temporary stacks and their data volumes are removed, and pre-existing process environment values are restored, even if a check fails. It does not use or modify your development or deployment database or `.env` file. Docker Desktop must be running.
+
+Frontend unit/component tests can also be run independently from `FrontEnd` with `npm test`. Playwright coverage includes Chromium, Firefox, and WebKit desktop runs plus Chromium and WebKit mobile emulation; these profiles are not a substitute for testing on physical iOS/Android devices.
+
+The frontend captures uncaught browser errors, React rendering errors, and navigation performance metrics (LCP, CLS, and long tasks). By default these are written to the browser console and no visitor data is sent to a third party. An optional same-origin collector can be enabled at build time with `VITE_OBSERVABILITY_ENDPOINT` (for example, `/monitoring/events`); the collector must be provided by the deployment and accept JSON POSTs. Cross-origin collectors are rejected to preserve the site's Content Security Policy.
 
 The API applies EF Core migrations on startup before seeding the menu and bootstrap admin account. To create a schema change, run these commands from the repository root, then review and commit the generated migration:
 
@@ -87,7 +91,7 @@ Browser tests run against a local Vite server and a temporary PostgreSQL-backed 
 
 ```powershell
 Set-Location "D:\My Projects\Resturant Prototype\FrontEnd"
-npx playwright install chromium
+npx playwright install chromium firefox webkit
 $entry = dotnet user-secrets list --project "..\Resturant Backend\Sorrel.Api\Sorrel.Api.csproj" |
   Where-Object { $_ -like "ConnectionStrings:RestaurantDatabase = *" }
 if (-not $entry) { throw "Configure the PostgreSQL connection string first." }
