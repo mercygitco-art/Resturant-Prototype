@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { apiRequest } from "./api.js";
 import { initializeSiteAnimations } from "./siteAnimations.js";
+import { initializeClientMonitoring, reportClientError } from "./observability.js";
 import { sampleMenu } from "./sampleMenu.js";
 import { usePickupOrder } from "./usePickupOrder.js";
 import { SiteChrome } from "./components/SiteChrome.jsx";
@@ -55,6 +56,7 @@ export default function App() {
   }, [loadMenu]);
 
   useEffect(() => {
+    const stopMonitoring = initializeClientMonitoring();
     window.history.scrollRestoration = "manual";
     window.scrollTo(0, 0);
 
@@ -76,6 +78,7 @@ export default function App() {
         try {
           await loadExternalScript(source);
         } catch (error) {
+          reportClientError("animation-script", error);
           console.warn(
             `Optional animation script could not be loaded: ${source}`,
             error,
@@ -91,6 +94,7 @@ export default function App() {
 
     return () => {
       cancelled = true;
+      stopMonitoring();
       cleanupAnimations();
       document.title = previousTitle;
     };
