@@ -477,8 +477,9 @@ export function AdminDashboard() {
                         <input
                           required
                           minLength={3}
-                          maxLength={100}
-                          autoComplete="off"
+                          maxLength={32}
+                          pattern="[A-Za-z0-9][A-Za-z0-9._-]{1,30}[A-Za-z0-9]"
+                          title="Use 3–32 letters, numbers, dots, underscores, or hyphens; start and end with a letter or number."
                           value={accountForm.username}
                           onChange={(event) =>
                             setAccountForm((current) => ({
@@ -494,8 +495,9 @@ export function AdminDashboard() {
                           required
                           minLength={12}
                           maxLength={128}
+                          pattern="(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9])(?=.*[^A-Za-z0-9])[!-~]{12,128}"
+                          title="Use 12–128 printable characters, including lowercase, uppercase, a number, and a special character."
                           type="password"
-                          autoComplete="new-password"
                           value={accountForm.password}
                           onChange={(event) =>
                             setAccountForm((current) => ({

@@ -2,6 +2,11 @@ using System.ComponentModel.DataAnnotations;
 
 namespace Sorrel.Api.Contracts;
 
+public static class AdminCredentialPatterns
+{
+    public const string UsernamePattern = @"^[A-Za-z0-9][A-Za-z0-9._-]{1,30}[A-Za-z0-9]$";
+    public const string PasswordPattern = @"^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9])[!-~]{12,128}$";
+}
 // JSON shapes for staff login, account management, and the JWT identity returned to the frontend.
 public sealed class AdminLoginRequest
 {
