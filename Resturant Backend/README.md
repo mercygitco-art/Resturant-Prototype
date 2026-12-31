@@ -149,3 +149,9 @@ Menu categories are `start`, `fire`, and `end`; dietary tags are `V`, `VG`, `GF`
 5. Schedule `pwsh -File scripts/backup.ps1` daily. The script creates and verifies a custom-format dump in `backups/` and retains 14 days locally. Copy backups off-host and periodically perform a restore drill.
 
 CI runs PostgreSQL-backed API/concurrency/migration tests, browser tests, Release builds, frontend builds, container builds, and Compose validation on pushes and pull requests. After CI passes, push a `vX.Y.Z` tag to publish API, frontend, and PostgreSQL-backup images to GHCR. Make the packages public or log the deployment host into GHCR. Set `SORREL_IMAGE_TAG` in `.env` to the release tag, take a database backup, then deploy with `docker compose pull` and `docker compose up --detach`. Review migrations before production deployment and run one API replica at a time because the application applies migrations on startup.
+
+## Cloudflare Workers frontend demo
+
+The frontend can be deployed from the connected GitHub repository with Cloudflare Workers Builds. Configure the project with `npm --prefix FrontEnd ci && npm --prefix FrontEnd run build` as the build command and `npx wrangler deploy --config wrangler.jsonc` as the deploy command. Pushes to `main` then build and deploy the static frontend to `https://sorrel-restaurant-demo.mercygitco.workers.dev`.
+
+This is a frontend-only demo: the sample menu is displayed, but reservations, pickup orders, staff sign-in, and other API-backed actions are unavailable without a separately deployed API. The Worker returns an explicit `503` for API and health routes rather than returning the SPA page as a successful API response.
